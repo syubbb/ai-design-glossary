@@ -3713,13 +3713,13 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   /* 放大補償 transform 以左上角為原點、零 transition 零延遲即時貼齊 */
   transform-origin:0 0;will-change:transform;transition:none;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-/* 手指觸碰/滑動時：從觸碰點擴散柔和的粉紫藍光暈，低彩度、寬幅
+/* 手指觸碰/滑動時：從觸碰點擴散柔和的鵝黃色光暈（淡黃柔和），寬幅
    衰減到透明，不鮮豔不突兀；跟著手指位置走，放開淡回 */
 .pg-bar{overflow:hidden;--tx:50%;--touch-o:0}
 .pg-bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
   background:radial-gradient(circle at var(--tx) 50%,
-    rgba(255,255,255,.50),rgba(255,214,236,.30) 80px,
-    rgba(219,208,255,.20) 160px,rgba(199,227,255,.10) 230px,
+    rgba(255,255,240,.55),rgba(255,247,174,.42) 80px,
+    rgba(255,238,150,.28) 160px,rgba(255,228,130,.14) 230px,
     transparent 300px);
   opacity:var(--touch-o);transition:opacity .45s ease}
 .pg-bar>*{position:relative;z-index:1}
@@ -3814,7 +3814,7 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   }
   bar.addEventListener('pointerup',function(e){endPointer(e,false)},{passive:true});
   bar.addEventListener('pointercancel',function(e){endPointer(e,true)},{passive:true});
-  /* 觸碰變色：按下從觸碰點擴散柔和粉紫藍光暈、滑動跟著手指，放開淡回 */
+  /* 觸碰變色：按下從觸碰點擴散柔和鵝黃光暈、滑動跟著手指，放開淡回 */
   var touching=false;
   function paintTouch(e){
     var r=bar.getBoundingClientRect();
