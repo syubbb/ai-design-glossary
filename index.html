@@ -3706,47 +3706,46 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));
   bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   height:48px;border-radius:999px;display:flex;align-items:stretch;pointer-events:auto;
-  background:linear-gradient(180deg,rgba(255,253,248,.93),rgba(245,241,233,.93));
-  border:1px solid #e9e3d6;
-  box-shadow:0 6px 20px rgba(60,50,30,.14),inset 0 1px 0 rgba(255,255,255,.8);
+  background:linear-gradient(100deg,rgba(255,205,227,.94) 0%,rgba(228,208,255,.94) 48%,rgba(190,225,255,.94) 100%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 6px 20px rgba(150,130,200,.28),inset 0 1px 0 rgba(255,255,255,.85);
   backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
   /* 放大補償 transform 以左上角為原點、零 transition 零延遲即時貼齊 */
   transform-origin:0 0;will-change:transform;transition:none;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-/* 手指觸碰/滑動時：從觸碰點擴散，色澤跟框架走——淡紅混米白
-   （框架紅 #ef3b47 稀釋進米白 #fffdf8/#f2efe7），低彩度、寬幅柔和
-   衰減到米色邊 #e9e3d6 再透明，不鮮豔不突兀；跟著手指位置走，放開淡回 */
+/* 手指觸碰/滑動時：從觸碰點擴散柔和的粉紫藍光暈，低彩度、寬幅
+   衰減到透明，不鮮豔不突兀；跟著手指位置走，放開淡回 */
 .pg-bar{overflow:hidden;--tx:50%;--touch-o:0}
 .pg-bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
   background:radial-gradient(circle at var(--tx) 50%,
-    rgba(238,178,172,.30),rgba(242,207,198,.19) 80px,
-    rgba(240,224,213,.11) 160px,rgba(233,227,214,.05) 230px,
+    rgba(255,255,255,.50),rgba(255,214,236,.30) 80px,
+    rgba(219,208,255,.20) 160px,rgba(199,227,255,.10) 230px,
     transparent 300px);
   opacity:var(--touch-o);transition:opacity .45s ease}
 .pg-bar>*{position:relative;z-index:1}
 .pg-btn{flex:0 0 92px;display:flex;align-items:center;justify-content:center;gap:1px;
   font-size:14px;font-weight:800;color:#232323;border-radius:999px;padding:0;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
-.pg-btn:focus-visible{outline:2px solid #ef3b47;outline-offset:-2px}
+.pg-btn:focus-visible{outline:2px solid rgba(167,139,220,.85);outline-offset:-2px}
 .pg-btn:disabled{opacity:.3;filter:saturate(.35)}
 /* 左右兩端半透明圓弧三角箭頭（重新設計）：
    玻璃感 D 形圓弧底——外弧與 touch bar 膠囊圓端同心（bar 高 48 半徑 24，
    弧底半徑 18、左右各內縮 1px 對齊圓心，四周留白一致），內側邊微凹、
-   上下角圓潤；米白半透明漸層（上亮下透）＋米色細邊＋
-   內圈弧線高光＋柔影，內嵌淡紅（框架紅稀釋）圓角 chevron 線條
-   （淡紅光暈襯底＋上臂白高光）。左右鏡像對稱，靜止不動；
+   上下角圓潤；粉紫藍玻璃半透明漸層＋白色細邊＋
+   內圈弧線高光＋柔影，內嵌淡色系（白色至淺粉淺藍）圓角 chevron 線條
+   （柔和光暈襯底＋上臂白高光）。左右鏡像對稱，靜止不動；
    按壓往翻頁方向輕推並微縮，第一頁左淡/最後頁右淡（disabled） */
 #pgPrev{justify-content:flex-start;padding-left:1px}
 #pgNext{justify-content:flex-end;padding-right:1px}
 .pg-arr{display:block;width:44px;height:44px;flex:none;pointer-events:none;
   transition:transform .16s cubic-bezier(.34,1.4,.64,1)}
 .pg-arr svg{display:block;width:44px;height:44px;overflow:visible;
-  filter:drop-shadow(0 3px 6px rgba(60,50,30,.18))}
+  filter:drop-shadow(0 3px 6px rgba(140,120,200,.30))}
 #pgNext .pg-arr svg{transform:scaleX(-1)}
-.pg-arr .arr-base{stroke:#e9e3d6;stroke-width:1.1}
-.pg-arr .arr-rim{fill:none;stroke:rgba(255,255,255,.8);stroke-width:1.3;stroke-linecap:round}
-.pg-arr .arr-shade{fill:none;stroke:rgba(138,133,120,.28);stroke-width:1.3;stroke-linecap:round}
-.pg-arr .arr-chev-halo{fill:none;stroke:rgba(219,122,128,.10);stroke-width:7.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-arr .arr-base{stroke:rgba(255,255,255,.85);stroke-width:1.1}
+.pg-arr .arr-rim{fill:none;stroke:rgba(255,255,255,.9);stroke-width:1.3;stroke-linecap:round}
+.pg-arr .arr-shade{fill:none;stroke:rgba(150,140,210,.30);stroke-width:1.3;stroke-linecap:round}
+.pg-arr .arr-chev-halo{fill:none;stroke:rgba(255,255,255,.38);stroke-width:7.8;stroke-linecap:round;stroke-linejoin:round}
 .pg-arr .arr-chev{fill:none;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
 .pg-arr .arr-glint{fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.3;stroke-linecap:round}
 @media(hover:hover){.pg-btn:hover:not(:disabled) .pg-arr{transform:scale(1.05)}}
@@ -3770,10 +3769,10 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 </style>
 <nav id="pgNav" aria-label="翻頁">
   <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fffdf8" stop-opacity=".82"/><stop offset="1" stop-color="#f4ece4" stop-opacity=".85"/></linearGradient><linearGradient id="arrChevL" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#e59a9d"/><stop offset=".52" stop-color="#da767e"/><stop offset="1" stop-color="#c95f68"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevL)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#f9b8d8" stop-opacity=".95"/><stop offset=".48" stop-color="#cdbcf7" stop-opacity=".90"/><stop offset="1" stop-color="#a9d4f5" stop-opacity=".92"/></linearGradient><linearGradient id="arrChevL" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".52" stop-color="#fff3f9"/><stop offset="1" stop-color="#eaf4ff"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevL)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
     <span class="pg-gesture" aria-hidden="true">
     </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fffdf8" stop-opacity=".82"/><stop offset="1" stop-color="#f4ece4" stop-opacity=".85"/></linearGradient><linearGradient id="arrChevR" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#e59a9d"/><stop offset=".52" stop-color="#da767e"/><stop offset="1" stop-color="#c95f68"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevR)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#f9b8d8" stop-opacity=".95"/><stop offset=".48" stop-color="#cdbcf7" stop-opacity=".90"/><stop offset="1" stop-color="#a9d4f5" stop-opacity=".92"/></linearGradient><linearGradient id="arrChevR" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".52" stop-color="#fff3f9"/><stop offset="1" stop-color="#eaf4ff"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevR)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
   </div>
 </nav>
 <script>
@@ -3815,7 +3814,7 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   }
   bar.addEventListener('pointerup',function(e){endPointer(e,false)},{passive:true});
   bar.addEventListener('pointercancel',function(e){endPointer(e,true)},{passive:true});
-  /* 觸碰變色：按下從觸碰點擴散淡紅、滑動跟著手指，放開淡回 */
+  /* 觸碰變色：按下從觸碰點擴散柔和粉紫藍光暈、滑動跟著手指，放開淡回 */
   var touching=false;
   function paintTouch(e){
     var r=bar.getBoundingClientRect();
