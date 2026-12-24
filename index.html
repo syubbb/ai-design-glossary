@@ -1838,7 +1838,7 @@ SECTIONS.forEach(function(sec){
     var dots='';
     for(var d=1;d<=totalPages;d++)dots+='<i'+(d===pageIdx?' class="on"':'')+'></i>';
     var html='<div class="u-head"><h1 class="u-title">元件名詞<b>圖鑑</b><span class="u-title-en"> | UI Component Glossary</span></h1>'
-      +'<div class="u-sub">叫得出名字，AI 才做得準</div>'
+      +'<div class="u-sub">叫得出名字，AI 才做得準<span class="u-hint">　·　點一格看解說，複製 AI 指令　·　滾輪上下翻頁</span></div>'
       +'<div class="u-sec"><span class="cap">'+sec.cap+'</span><span class="sname">'+sec.name+'</span><span class="smeta">· '+sec.items.length+' · '+(p+1)+'/'+pages+'</span></div></div>'
       +'<div class="u-grid">'+cells+'</div>'
       +'<div class="u-foot"><span class="u-dots">'+dots+'</span><span class="u-pageno">'+pageIdx+' / '+totalPages+'</span></div>';
@@ -1868,9 +1868,10 @@ function go(i){
   document.body.style.background=slideBg[cur];
 }
 document.addEventListener('keydown',function(e){
+  if(window.__detailOpen)return;
   if(e.target.matches('input,textarea,select,[contenteditable]'))return;
-  if(e.key==='ArrowRight'||e.key==='PageDown')go(cur+1);
-  if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')go(cur+1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp')go(cur-1);
 });
 /* 滑頁只認單指、未放大的滑動：雙指捏合/放大中（或放大後單指拖移看細節）
    一律不切頁，回到原大小（scale≈1）才恢復滑頁 */
@@ -1896,23 +1897,24 @@ stage.addEventListener('touchcancel',function(){tx=null;ty=null;pinching=false},
 ['gesturestart','gesturechange'].forEach(function(ev){
   stage.addEventListener(ev,function(){tx=null;ty=null;pinching=true},{passive:true});
 });
-var mx=null,my=null;
-stage.addEventListener('mousedown',function(e){if(zoomed()){mx=null;return}mx=e.clientX;my=e.clientY});
-stage.addEventListener('mouseup',function(e){if(mx===null||zoomed()){mx=null;return}var dx=e.clientX-mx,dy=e.clientY-my;mx=null;
-  if(Math.abs(dx)>64&&Math.abs(dy)<56&&!e.target.closest('input,select,textarea,[contenteditable]'))go(cur+(dx<0?1:-1));});
+/* 滑鼠拖曳/點一下都不翻頁（拖曳是選取文字）；翻頁靠觸控左右滑、方向鍵、滾輪 */
+var wheelAcc=0,wheelLockUntil=0,wheelReset=null;
+document.addEventListener('wheel',function(e){
+  if(window.__detailOpen||e.ctrlKey)return;
+  if(e.target.closest&&e.target.closest('input,select,textarea,[contenteditable]'))return;
+  e.preventDefault();
+  var now=Date.now();if(now<wheelLockUntil)return;
+  var d=e.deltaY;if(e.deltaMode===1)d*=33;else if(e.deltaMode===2)d*=400;
+  wheelAcc+=d;
+  clearTimeout(wheelReset);wheelReset=setTimeout(function(){wheelAcc=0},180);
+  if(Math.abs(wheelAcc)>=50){go(cur+(wheelAcc>0?1:-1));wheelAcc=0;wheelLockUntil=now+750;}
+},{passive:false});
 go(0);
 
 /* ---- 複製 ---- */
 var toast=document.getElementById('toast'),toastTimer=null;
 function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.classList.remove('show')},2200)}
-document.querySelectorAll('.meta').forEach(function(btn){
-  btn.addEventListener('click',function(){
-    var text=btn.dataset.copy;
-    function done(){showToast('已複製：'+text)}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback()})}else{fallback()}
-    function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(ta);done()}
-  });
-});
+window.__showToast=showToast;
 
 /* ---- 18 文字走廊 canvas:四面「前進・」往中心消失點匯聚、由中心往外流(往前走) ----
    每個深度環 s 以指數放大往外移,環距固定倍率,phase 每 0.55 秒進一環無縫循環;
@@ -3350,6 +3352,117 @@ if(stageEl&&window.MutationObserver){
   var dot=document.createElement('span');dot.className='tf sheet-tap';
   dot.style.setProperty('--x','80%');dot.style.setProperty('--y','15px');
   fx.appendChild(dot);demo.appendChild(fx);
+})();
+</script>
+
+<style>
+.u-hint{font-size:12.5px;font-weight:700;color:#a39a86}
+.u-cell{cursor:pointer}
+.u-cell input,.u-cell textarea{cursor:text}
+.u-cell select,.u-cell button,.u-cell label{cursor:pointer}
+.u-cell .demo{transition:box-shadow .15s}
+@media(hover:hover){.u-cell:hover .demo{box-shadow:0 0 0 2px #232323}}
+#detailOverlay{position:fixed;inset:0;z-index:200;background:rgba(28,26,22,.55);display:none;align-items:center;justify-content:center;padding:14px}
+#detailOverlay.open{display:flex}
+#detailPanel{background:#fffdf8;color:#232323;width:min(560px,100%);max-height:calc(100dvh - 28px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow-y:auto;border-radius:20px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:detailIn .25s cubic-bezier(.2,1.25,.4,1);-webkit-overflow-scrolling:touch}
+@keyframes detailIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#detailPanel{animation:none}}
+.d-top{display:flex;align-items:flex-start;gap:10px}
+.d-cat{font-size:12px;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--dacc,#232323);border-radius:999px;padding:4px 11px;white-space:nowrap;margin-top:5px}
+.d-close{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;background:#f0ead9;font-size:18px;font-weight:900;line-height:1;color:#232323}
+.d-close:hover{background:#e6dec8}
+.d-title{margin:8px 0 0;font-size:30px;font-weight:900;line-height:1.15}
+.d-en{font-size:16px;font-weight:800;color:var(--dacc,#232323);margin-top:2px}
+.d-desc{color:#6f6a61;font-size:14.5px;font-weight:600;margin-top:6px;line-height:1.55}
+.d-sec{margin-top:16px}
+.d-sec h3{margin:0 0 4px;font-size:13px;font-weight:900;letter-spacing:.1em;color:#a39a86}
+.d-sec p{margin:0;font-size:15.5px;line-height:1.65}
+.d-promptbox{margin-top:18px;background:#f4f1ea;border:1.5px solid #e5ded0;border-radius:14px;padding:14px 16px}
+.d-promptbox h3{margin:0 0 6px;font-size:13px;font-weight:900;letter-spacing:.1em;color:#a39a86}
+#dPrompt{margin:0;font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;font-family:inherit}
+.d-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.d-btn{flex:1;min-width:150px;min-height:50px;border-radius:999px;font-size:15.5px;font-weight:900;padding:12px 18px}
+.d-btn.primary{background:#232323;color:#fff}
+.d-btn.primary:active{transform:scale(.98)}
+.d-btn.ghost{background:#fff;border:2px solid #232323;color:#232323}
+@media(max-width:520px){#detailPanel{padding:18px 16px 14px}.d-title{font-size:26px}.d-btn{min-width:130px}}
+</style>
+<div id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div id="detailPanel">
+    <div class="d-top"><span class="d-cat" id="dCat"></span><button type="button" class="d-close" id="dClose" aria-label="關閉解說">×</button></div>
+    <h2 class="d-title" id="dTitle"></h2>
+    <div class="d-en" id="dEn"></div>
+    <div class="d-desc" id="dDesc"></div>
+    <div class="d-sec"><h3>是什麼</h3><p id="dWhat"></p></div>
+    <div class="d-sec"><h3>用在哪</h3><p id="dUse"></p></div>
+    <div class="d-sec"><h3>怎麼運作</h3><p id="dHow"></p></div>
+    <div class="d-promptbox"><h3>複製這段，請 AI 做這個效果</h3><p id="dPrompt"></p></div>
+    <div class="d-actions">
+      <button type="button" class="d-btn primary" id="dCopyPrompt">複製 AI 指令</button>
+      <button type="button" class="d-btn ghost" id="dCopyName">複製名稱</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var DETAIL=[["三條線按鈕，把整個網站導覽收起來，點開從側邊滑出選單。", "手機版網站、App，選單項目多、畫面寬度不夠時。", "點 ☰ 後左側抽屜滑入、背景加遮罩變暗；點遮罩或 × 收回，圖示常變成 ×。", "請幫我做一個「漢堡選單 Hamburger Menu」：左上角三條線按鈕，點開後寬 280px 的抽屜從左滑入（300ms ease-out），背景半透明遮罩，選單含首頁／產品／關於／聯絡；點遮罩、× 或按 Esc 關閉；桌機寬螢幕直接顯示橫向選單不收合。"], ["直排三個點 ⋮，把編輯、分享、刪除等次要操作收進小選單。", "清單每一列、卡片右上角，操作很多但不想全部攤開時。", "點 ⋮ 在旁邊跳出小浮層選單，點外面自動關閉；刪除類危險操作用紅字。", "請幫我做一個「三點選單 Kebab Menu」：清單每列右側直排三個點，點開寬 160px 小選單（編輯／分享／刪除，刪除紅字），靠右對齊、靠近畫面邊緣自動翻邊；點外面或 Esc 關閉，刪除前跳二次確認。"], ["畫面中央跳出的對話框，背景變暗，必須先處理它才能繼續。", "刪除確認、重要決定、登入、付款前確認。", "遮罩＋卡片縮放淡入，焦點鎖在框內，選完或取消才消失。", "請幫我做一個「彈出視窗 Modal」確認刪除：遮罩 rgba(0,0,0,.5)，卡片寬 min(420px,90vw)、圓角 16px，開啟時 scale .92→1 淡入 200ms；含取消與紅色「確定刪除」；Esc／點遮罩等同取消，鍵盤焦點困在框內循環。"], ["操作完成後短暫浮現的小提示，不打斷手邊的事。", "儲存成功、已複製、已加入購物車等輕量回饋。", "底部中央升起黑膠囊，停 2–3 秒自動淡出，不擋點擊。", "請幫我做一個「浮動通知 Toast」：按儲存後底部中央升起黑膠囊「✓ 已儲存」，上浮淡入 250ms、停留 2.5 秒淡出，不擋下方按鈕點擊；連續觸發只顯示最新一則。"], ["滑到圖示或術語上，冒出一句小說明泡泡。", "問號圖示、專有名詞、圖示按鈕的功能說明。", "hover／鍵盤 focus 延遲約 300ms 出現，帶小箭頭指向目標，移開消失；手機改點按。", "請幫我做一個「提示框 Tooltip」：? 圖示 hover 或鍵盤 focus 延遲 300ms 後，在上方顯示黑底白字小泡泡帶小箭頭，移開消失；寬度不超過 240px 自動換行，並加 aria-describedby 讓螢幕閱讀器讀得到。"], ["一排標題列，點標題展開內容、再點收起，像手風琴。", "FAQ 常見問題、產品規格、條款分段。", "高度平滑展開、箭頭旋轉 180 度；常設定同時只開一項。", "請幫我做一個「摺疊面板 Accordion」FAQ 共 5 題：點標題 300ms 平滑展開答案、箭頭旋轉，同時只開一項，再點收起；支援鍵盤 Enter／Space 與 aria-expanded。"], ["圖片一張張橫向切換的展示區，可自動播放。", "首頁主視覺、商品圖、作品集。", "軌道橫移切換，左右箭頭＋圓點指示，支援滑動拖曳，滑鼠停留暫停。", "請幫我做一個「輪播 Carousel」：3 張圖片每 4 秒自動切換（滑動 500ms），左右箭頭與圓點指示目前位置，支援觸控滑動與滑鼠拖曳，hover／觸碰時暫停，循環播放。"], ["內容還沒載入完，先用灰色塊畫出大概版型。", "列表、卡片、貼文等等待資料時，減少空白焦慮。", "灰塊形狀對應真實內容（頭像、標題、圖片），微光掃過，載入完淡入替換。", "請幫我做一個「骨架屏 Skeleton」文章卡：圓形頭像＋標題／內文灰條＋圖片區塊，shimmer 微光 1.5 秒循環掃過；資料到達後淡入真實內容，預留同高度避免版面跳動。"], ["面板從畫面下方滑上來，蓋住下半部。", "分享、篩選、選項清單等次要操作。", "下方滑入＋遮罩，頂部有拖曳把手，可下拉關閉。", "請幫我做一個「底部抽屜 Bottom Sheet」分享面板：點分享按鈕後面板從底部滑上 350ms，上方圓角 20px 含拖曳把手，背景遮罩變暗；內容為複製連結／LINE／Facebook；點遮罩、下拉把手或 Esc 關閉。"], ["單行文字輸入框，最基本的表單元件。", "姓名、標題、帳號等短文字。", "label＋placeholder 提示，focus 時邊框變色，錯誤時紅框＋訊息。", "請幫我做一個「文字輸入框 Text Field」姓名欄：label 在上方、placeholder「請輸入姓名」，高 48px 圓角 10px，focus 藍框加淡光暈；空白送出顯示紅框與「必填」錯誤訊息。"], ["可輸入多行文字的框。", "留言、備註、自我介紹等長文字。", "預設數行高，可自動長高或手動拉高，常附字數計數。", "請幫我做一個「多行文字框 Textarea」留言區：預設 4 行，輸入自動長高至最多 8 行，右下角字數計數上限 500 字，超過變紅並禁止送出。"], ["輸入時字元被圓點遮住的欄位。", "登入、註冊、改密碼。", "type=password 隱藏字元，眼睛圖示可切換明文，常附強度提示。", "請幫我做一個「密碼欄 Password」：右側眼睛圖示切換顯示／隱藏，下方強度條依長度與字元種類變色（弱紅／中黃／強綠），至少 8 碼，未達顯示驗證訊息。"], ["帶放大鏡圖示、專門輸入關鍵字的欄位。", "站內搜尋、篩選清單。", "輸入即時篩選或按 Enter 搜尋，有字時出現 × 清除。", "請幫我做一個「搜尋欄 Search」：左側放大鏡圖示，輸入停頓 300ms 即時篩選下方清單，有字時右側出現 × 一鍵清除，Enter 跳搜尋結果，無結果顯示空狀態提示。"], ["方形勾選框，可同時勾選多項。", "興趣、標籤、同意條款。", "點選打勾變主色，可全選，部份勾選時全選框呈半選狀態。", "請幫我做一組「核取方塊 Checkbox」興趣選項（設計／開發／行銷）可多選：勾選時框變主色、打勾輕彈一下；上方全選框支援半選狀態，下方即時顯示已選數量。"], ["圓形單選鈕，同群組只能選一項。", "性別、付款方式、方案選擇。", "選中圓點填滿、整列高亮，整列都可點。", "請幫我做一組「選項按鈕 Radio」付款方式（信用卡／轉帳／貨到付款）只能選一：選中圓點填滿、整列淡底色高亮，整列可點擊，鍵盤方向鍵可切換。"], ["點開跳出固定候選清單，選一項帶回欄位。", "類別、縣市、數量等固定選項。", "點欄位展開清單，選中打勾，未選顯示灰色提示字。", "請幫我做一個「下拉選單 Select」類別欄：選項設計／開發／行銷，點開清單、選中打勾，未選顯示 placeholder 灰字，手機使用原生選單，必填未選顯示錯誤。"], ["既能打字又能從候選清單選的下拉框。", "城市、標籤等選項很多、打字比較快的情境。", "輸入即過濾候選，方向鍵移動高亮，Enter 確認。", "請幫我做一個「可輸入下拉 Combobox」選城市：可打字過濾候選清單，也可點箭頭展開；上下鍵移動高亮、Enter 選取、Esc 關閉；無符合時顯示「無符合項目」。"], ["邊打字邊即時跳出建議詞的搜尋框。", "搜尋建議、地址、商品名稱。", "輸入後即時顯示建議，符合字串高亮，點選直接帶入。", "請幫我做一個「自動完成 Autocomplete」搜尋框：輸入 1 字後即時顯示建議清單，符合字串粗體高亮，點選或 Enter 帶入並搜尋，輸入防抖 200ms。"], ["點開月曆挑日期的選擇器。", "預約、生日、出發日期。", "月曆格選日、左右換月、今天標記，過去日期可禁用。", "請幫我做一個「日期選擇器 Date Picker」預約用：點欄位跳月曆，左右箭頭換月，今天有標記，過去日期灰色不可選，選中主色圓形高亮，選完欄位顯示 2026/12/24 格式。"], ["挑選時與分的選擇器。", "預約時段、提醒時間。", "時／分兩欄滾輪或數字輸入，可設定間隔與 24 小時制。", "請幫我做一個「時間選擇器 Time Picker」：時與分兩欄滾輪上下滑選，24 小時制，分鐘以 15 分為間隔，選完顯示 09:30，並檢查不可選過去時間。"], ["用 −／＋ 按鈕增減數值的輸入。", "購物車數量、人數、房間數。", "按鈕增減、夾住上下限，到限變灰，長按連續增減。", "請幫我做一個「數字輸入 Stepper」人數選擇：左 − 右 ＋ 中間數字，範圍 1–10，到限按鈕變灰禁用，數字變化輕微彈跳，長按可連續增減。"], ["拖動把手調整數值的軌道。", "音量、亮度、預算、透明度。", "拖曳即時顯示數值，軌道已選段填色，支援鍵盤微調。", "請幫我做一個「滑桿 Slider」音量控制 0–100：拖曳把手即時顯示百分比，軌道左側主色填滿，把手放大好抓，支援觸控拖曳與鍵盤左右鍵微調。"], ["兩個把手設定上下限的滑桿。", "價格區間、年齡範圍篩選。", "雙把手不可交叉，區間段填色，上方顯示範圍文字。", "請幫我做一個「範圍滑桿 Range Slider」價格篩選 0–10000：雙把手拖曳設定最低／最高價，兩把手不可交叉，區間軌道主色填滿，上方即時顯示「$1,000 – $5,000」。"], ["挑選顏色的工具，含色盤與色碼。", "主題色、標籤色、繪圖工具。", "點色塊開色盤，同步 HEX 碼，附常用色票一鍵選。", "請幫我做一個「顏色選擇器 Color Picker」：點色塊跳色盤挑任意色，同步顯示 HEX 碼且可手動輸入，附 6 個常用色票一鍵選，選色即時套用到旁邊預覽按鈕。"], ["選擇檔案並上傳，顯示進度。", "附件、頭像、證件上傳。", "選檔後顯示檔名大小與進度條，可取消／刪除，限制類型與大小。", "請幫我做一個「檔案上傳 File Upload」：選檔後顯示檔名與大小，上傳進度條加百分比，限 PDF／圖片 10MB 內，超限跳錯誤提示，可取消與刪除重傳。"], ["把檔案直接拖進虛線框就能上傳的區域。", "大量檔案、圖片批次上傳。", "拖入時邊框高亮提示放開，放開開始上傳，也可點框選檔。", "請幫我做一個「拖放區 Drop Zone」：虛線框提示「將檔案拖放至此」，拖入時邊框變主色、底色變亮並提示「放開即可上傳」，放開列出多檔各自進度，也可點框選檔。"], ["用星星顆數表達評價。", "商品、服務、餐廳評分。", "滑過預覽亮起星數，點選定格顯示分數。", "請幫我做一個「星級評分 Rating」五星：滑鼠移過即時亮起對應星數，點選確定評分並顯示「4 / 5」，手機點按同效，再點同一顆可取消。"], ["一格一碼的驗證碼輸入，共六格。", "簡訊／信箱驗證碼。", "打完自動跳下一格，貼上六碼自動分格，填滿自動送出。", "請幫我做一個「驗證碼輸入 OTP」六格：一格一數字、打完自動跳下一格，倒退回上一格，貼上六碼自動分到各格，填滿自動送出驗證，附 60 秒重送倒數。"], ["帶工具列、可套粗斜底線等樣式的編輯器。", "文章、公告、商品描述編輯。", "選取文字套用樣式，所見即所得，輸出 HTML。", "請幫我做一個「富文字編輯器 Rich Text」：工具列含粗體／斜體／底線／標題／清單／連結，選取文字套用樣式、按鈕高亮狀態，輸出乾淨 HTML，貼上時自動清除多餘格式。"], ["圓鈕左右滑動切換開與關的開關。", "通知、深色模式等設定。", "點按圓鈕滑動、底色變色，立即生效不需按儲存。", "請幫我做一個「切換開關 Toggle Switch」通知開關：點按圓鈕滑到右邊、底色變主色表示開，動畫 250ms 帶彈性，狀態立即儲存並跳小提示，支援鍵盤 Space。"], ["按下後變成轉圈、完成變打勾的按鈕。", "送出、付款、預約等需等待的動作。", "載入中禁用防重複點，成功打勾，失敗恢復。", "請幫我做一個「載入按鈕 Loading Button」送出鈕：點下後文字換成轉圈圈且不可再點，成功變打勾「完成」停 1 秒，失敗搖晃並恢復可點狀態。"], ["從按下處擴散出圓形波紋的觸感回饋。", "Material 風按鈕、清單列點按。", "以觸點為圓心擴散半透明圓，淡出消失，被按鈕形狀裁切。", "請幫我給按鈕加「漣漪 Ripple Effect」：從手指／滑鼠按下位置擴散半透明圓形波紋，600ms 淡出，波紋被按鈕圓角裁切，不影響文字可讀性。"], ["長條填滿比例顯示完成進度。", "上傳、下載、註冊步驟。", "填色平滑增長同步百分比，完成變綠打勾。", "請幫我做一個「進度條 Progress Bar」上傳進度：圓角軌道填色依進度平滑增長，右側同步百分比數字，完成變綠顯示打勾；進度未知時改用來回掃動動畫。"], ["聊天氣泡裡三個點跳動，表示對方正在輸入。", "聊天、AI 回覆等待。", "三點依序上下跳，頭像旁氣泡，收到回覆換成文字。", "請幫我做一個「輸入中提示 Typing Indicator」：AI 頭像旁氣泡內三個點依序上下跳動，收到回覆後氣泡換成文字淡入；等待超過 10 秒顯示「還在思考中」。"], ["不停旋轉的圓弧，表示正在載入。", "短暫等待、局部區塊載入。", "圓弧旋轉常配「載入中」文字，完成淡出。", "請幫我做一個「轉圈載入 Spinner」：深色圓角小卡中央紅色圓弧轉圈，下方「載入中」文字，載入完成淡出，超過 3 秒顯示取消按鈕。"], ["點了項目後，面板才從底部升起選選項。", "選日期時間、額外操作選項。", "先點清單列，面板升起＋背景變暗，點遮罩或下拉關閉。", "請幫我做一個「底部面板 Bottom Sheet」預約選時段：點「靠窗咖啡座」該列後面板才從底部升起 350ms，標題「選擇日期時間」含今天／明天／後天選項，背景變暗，點遮罩或下拉關閉。"], ["從下方輕輕冒出、幾秒後消失的通知。", "預約成功、已收藏等輕提示。", "底部膠囊上浮出現，停留後淡出，不擋操作。", "請幫我做一個「吐司通知 Toast」：預約成功後底部中央黑膠囊帶綠色打勾「✓ 已預約」上浮出現，停 2.5 秒自動淡出，不擋下方按鈕點擊。"], ["選單從側邊滑出蓋住部份畫面。", "App 主導覽、個人選單。", "左側滑入＋遮罩，點遮罩或左滑收回。", "請幫我做一個「側邊選單 Navigation Drawer」：點左上選單圖示，選單從左滑出佔寬 75%，背景遮罩變暗，含頭像與選單／搜尋／預約／收藏；點遮罩、左滑或 Esc 收回。"], ["卡片橫向滑動切換，下方圓點標位置。", "推薦清單、照片瀏覽。", "滑動吸附對齊，露出下一張邊緣暗示可滑。", "請幫我做一個 App「輪播 Carousel」卡片：每張寬 85% 露出下一張邊緣，橫向滑動吸附對齊，下方圓點同步目前位置，支援手指滑與滑鼠拖曳。"], ["清單頂部往下拉，放開就重新載入。", "動態牆、訊息清單更新。", "下拉出現轉圈提示，過門檻放開觸發刷新，完成回彈。", "請幫我做一個「下拉更新 Pull To Refresh」清單：頂部往下拉超過 60px 出現轉圈提示，放開觸發重新載入、新資料出現在最上方，載入中不可重複觸發，完成回彈歸位。"], ["清單列往旁邊滑，露出刪除等操作按鈕。", "郵件、待辦、收藏清單管理。", "左滑露出按鈕，滑過半放開自動展開，點按執行。", "請幫我做一個「滑動操作 Swipe Actions」清單：列左滑露出紅色刪除鈕，滑超過一半放開自動展開，點刪除該列收合消失並跳 Toast 可復原，右滑關閉操作區。"], ["愛心點下彈跳變紅的小獎勵動畫。", "按讚、收藏。", "愛心放大彈跳、讚數 +1 上飄，再點取消。", "請幫我做一個「按讚彈跳 Like Animation」：點愛心放大 1.4 倍彈跳變紅，讚數 +1 向上飄，再點取消變灰 −1，連點不重複計數。"], ["衝過頭再彈回來的彈簧式出現動畫。", "徽章、按鈕、卡片出場。", "scale 衝到超過 1 再彈回，物理彈簧參數控制手感。", "請幫我做「彈簧動畫 Spring Animation」出場：「有空位」徽章與查看按鈕出現時 scale 衝到 1.15 再彈回 1（stiffness 約 170、damping 約 14），兩者錯開 100ms 依序出場。"], ["彩色紙片噴發飄落的慶祝特效。", "完成預約、得獎、註冊成功。", "紙片隨機角度噴出、飄落旋轉淡出，只播一次。", "請幫我做「彩紙特效 Confetti」：預約完成卡片出現同時噴發 40 片彩紙，隨機顏色與角度，向上噴後飄落旋轉 1.5 秒淡出，只播一次且不擋點擊。"], ["輸入錯誤時左右快速晃動表示出錯。", "密碼錯誤、表單驗證失敗。", "幅度遞減的左右搖晃，配紅框與錯誤訊息。", "請幫我做「搖晃動畫 Shake Animation」登入錯誤回饋：密碼錯誤時登入卡左右搖晃 0.5 秒、幅度遞減，密碼框變紅並顯示「密碼錯誤」，輸入正確後恢復。"], ["輸入欄標籤在 focus 時縮小上移的設計。", "登入表單，省空間又保留標籤。", "未輸入時標籤在框內當提示，focus／有值時縮小移到框線上方變色。", "請幫我做「浮動標籤 Floating Label」輸入框：未輸入時標籤在框內當 placeholder，focus 或有值時標籤縮小上移到框線上方並變主色，動畫 200ms；清空且失焦移回原位。"], ["先顯示內容灰色輪廓，等待感覺更短。", "App 清單、首頁載入。", "灰塊對應版式微光掃過，資料到達逐列淡入。", "請幫我做「骨架畫面 Skeleton Screen」App 清單載入：顯示 3 列灰色縮圖＋文字條輪廓、微光掃過，資料到達逐列淡入真實內容，高度不跳動。"], ["從按下處擴散出圓形，切到下一個畫面。", "右下 + 按鈕新增頁面轉場。", "以按鈕為圓心 clip-path 圓形擴散到全屏，返回反向縮回。", "請幫我做「圓形展開轉場 Circular Reveal」：點右下黑圓 + 按鈕，新畫面以 + 為圓心用 clip-path: circle() 從 0 擴散到全屏 600ms，內容為「新增預約」表單，點 × 反向縮回 + 按鈕。"], ["列表照片直接放大變成詳情頁大圖的連續轉場。", "商品／景點列表進詳情。", "同一元素位置與大小平滑變形，文字跟著移動淡入。", "請幫我做「共用元素轉場 Shared Element」：點清單照片，照片本身平滑放大移動到詳情頁大圖位置（500ms），標題跟著移，返回時縮回原列，不閃爍、不跳版。"], ["清單項目稍微錯開時間、依序出場。", "清單、格狀卡片進場。", "逐項延遲數十毫秒淡入上移，總時長控制在 600ms 內。", "請幫我做「交錯出場 Stagger Animation」清單：5 列依序間隔 70ms 淡入並上移 12px 出場，總時長不超過 600ms，捲動進入畫面才觸發一次。"], ["長按後卡片浮起、背景模糊，跳出操作選單。", "照片、卡片的進階操作（iOS 風）。", "長按 500ms 觸發，卡片放大，選單在下方，點外面關閉。", "請幫我做「長按選單 Context Menu」：長按卡片 500ms 卡片放大浮起、背景模糊變暗，下方跳出預約／收藏／分享選單，點外面或選完關閉，短按維持原功能。"], ["滑到邊界繼續拉，內容像橡皮筋拉長再彈回。", "清單捲到底／到頂的邊界回饋。", "過捲位移加阻尼（拉多動少），放開彈簧回彈。", "請幫我做「橡皮筋效果 Rubber Band Effect」清單：滑到底繼續拉，內容以阻尼位移（拉 100px 只動 35px）並微拉長，放開彈簧回彈歸位，頂部同理。"], ["長按抓起清單列，拖動調換順序。", "待辦、播放清單、優先順序。", "抓起浮起加陰影，其他列平滑讓位，放下回彈存序。", "請幫我做「拖曳排序 Drag To Reorder」清單：長按列抓起放大加陰影，拖動時其他列平滑讓位，放到新位置放下回彈，順序即時儲存，手機與桌機都能拖。"], ["單字咚一聲彈出來，周圍放射火花。", "短影音開場、強調字幕。", "scale 由小衝過頭再定格，火花線放射，停留淡出。", "請幫我做「文字爆開 Word Burst」動態字：「衝擊」兩字 0.25 秒從 scale 0.2 彈到 1.25 再回 1 定格，周圍放射小火花線，停留 1.5 秒淡出，循環播放，文字可替換。"], ["一個字一個字依節奏砸上畫面。", "歌詞、口號、倒數。", "一字一拍由上方砸下放大，前字消失或累積。", "請幫我做「逐字敲擊 Letter Sequence」：「一起衝吧」一字一拍、每 0.45 秒由上方砸下放大定格，前一字消失，節奏對齊重拍，最後全句一起出現停留。"], ["像蓋印章一樣一個個蓋上文字。", "確定、完成、核准等公告。", "由大蓋下縮小、隨機微旋轉，帶輕微震動與墨感。", "請幫我做「印章 Text Stamp」：「確定／完成／核准」三枚紅框印章依序從 scale 2.2 蓋下到 1，帶 −8 到 6 度隨機旋轉與輕微震動，停留後淡出循環。"], ["字從深處飛出放大，後面拖著殘影。", "突破、開場衝擊標題。", "scale 快速衝大，左右色偏殘影拖尾，定格後放大退場。", "請幫我做「衝擊放大 Punch Zoom」：「突破」從 scale 0.25 深處衝出到 1.18，左右拖粉紅／白殘影，定格 1.5 秒再放大淡出，總長 2.6 秒循環。"], ["詞一個個飛進來疊成版面。", "MV 歌詞、標語排版。", "逐行滑入堆疊，關鍵字變色放大，整組退場。", "請幫我做「動態堆疊 Kinetic Stack」歌詞：「穿過／黑夜／現在就走」逐行從左飛入堆疊，第三行粉紅放大，停留後整組右滑退場，2.8 秒一輪。"], ["文字上下拉長再縮回的彈性字。", "俏皮標題、兒童／搞笑內容。", "scaleY 拉長壓扁彈回，錨點在字底。", "請幫我做「伸縮字 Stretch Text」：「拉長了」上下 scaleY 拉到 1.75 再壓到 0.82 彈回 1，錨點在字底，2.6 秒循環，俏皮彈性且不模糊。"], ["衝進字裡放大穿過，接到下一個詞。", "轉場、速度感標題。", "字放大到數倍衝向鏡頭淡出，下詞由小接上。", "請幫我做「穿越放大 Text Zoom Through」：「未來→光速→次元」每詞放大到 4 倍衝過鏡頭淡出，下一詞從小接上，連續穿越感，每詞約 1.2 秒循環。"], ["字像橡皮一樣壓扁彈回，順便換字。", "彈性切換詞彙。", "scale 橫拉直壓與直拉橫壓交替，消失瞬間換詞。", "請幫我做「擠壓彈跳 Text Squeeze」：「彈力」壓扁 scale(1.5, 0.35) 彈回正常，停留後擠成細條消失、換「反彈」同樣進場，3.6 秒循環。"], ["超大字一快一慢橫越畫面當背景。", "街頭感背景、場景氛圍。", "大字慢移、小字帶快移形成視差，字串重複無縫。", "請幫我做「巨字滑過 Huge Text Scroll」背景：超大白字「行・台北・」橫向慢速無縫捲動，下方螢光小字帶反向快速跑，兩層視差，文字重複銜接不跳。"], ["直排文字往反方向流動，大小交錯。", "東方氛圍、靜與動對比。", "大字慢上、小字快下，書法字體滿版無縫。", "請幫我做「直書逆走 Vertical Typography」：書法大字「寂靜」直排慢速上流，小字「疾走」快速下流，大小欄交錯滿版無縫循環，螢光底黑字。"], ["同一個詞排滿畫面，波浪式逐字變色。", "背景圖騰、節奏感底紋。", "逐字依波浪順序亮起再暗下，波峰斜向移動。", "請幫我做「重複波浪 Repeating Text」：「流行」排滿 4 行，逐字依波浪順序由灰變黑亮起再暗下，波峰斜向移動，作背景圖騰不搶主畫面。"], ["斜斜的帶子上文字反向跑。", "俏皮轉場、公告帶。", "兩條斜帶不同色，字串反向無縫捲動，邊緣裁切。", "請幫我做「斜線帶 Diagonal Text Bands」：兩條 −9 度斜帶一螢光一白，帶上「天亮以前・」重複字串反向無縫捲動，帶子超出畫面邊緣裁切。"], ["文字沿著波浪緞帶流動。", "裝飾標題、配樂感畫面。", "SVG 路徑文字沿正弦波移動，緞帶置中、字壓中心線。", "請幫我做「緞帶 Text Ribbon」：文字沿正弦波浪路徑流動，緞帶在畫面垂直正中，字身中心壓在緞帶中心線、上下留白對稱，無縫循環。"], ["不同字級速度的文字帶疊在一起跑。", "熱鬧公告、街頭招牌感。", "三層帶子速度方向各異，字串重複無縫。", "請幫我做「跑馬燈 Marquee」三層：上螢光小字快跑、中黑帶大字反向慢跑、下螢光細字最快，字串重複無縫銜接，三層速度各 2.6／4.4／1.9 秒一輪。"], ["三層直排文字以不同速度流動的視差。", "浪漫東方、景深背景。", "後層小淡、中層灰、前層大黑，速度前快後慢。", "請幫我做「直書三層 Parallax Columns」：後層小淡字滿版慢流、中層灰字兩欄、前層大黑字置中快流，書法字體，三層速度差營造景深。"], ["寫著字的膠帶交叉成 X。", "警告、街頭封鎖感。", "兩膠帶正負角度交叉，字反向捲動，帶陰影。", "請幫我做「封鎖膠帶 Tape Cross」：兩條螢光膠帶以 +11／−11 度交叉成 X，帶上警示字重複反向捲動，膠帶帶陰影壓在畫面上，邊緣超出裁切。"], ["同一個詞一圈圈從中心撲面穿過。", "科幻開場、速度隧道。", "詞由小放大淡出，間隔接續形成隧道。", "請幫我做「文字隧道 Text Tunnel」：「穿梭」每 0.7 秒從中心 scale 0.3 放大到 2.6 淡出，一圈圈撲面穿過，橘字黑底連續隧道感。"], ["地板牆壁都是字，一路往前走的走廊。", "沉浸式 MV、第一人稱前進。", "四面字向中心消失點透視匯聚，字環由中心往外流。", "請幫我做「文字走廊 Text Corridor」：上下左右四面都是「前進・」文字，透視向中心消失點匯聚，字環由中心往外流像往前走，橘底黑字無縫循環。"], ["文字貼在圓柱面上反向旋轉。", "立體 Logo、機械感標題。", "四面字圓柱繞橫軸轉，perspective 透視。", "請幫我做「圓柱 Text Cylinder」：「轉／圈」四面貼在 3D 圓柱繞橫軸連續旋轉，perspective 透視，4.5 秒一圈，面與面銜接不露縫。"], ["文字扭轉捲進漩渦中心。", "奇幻亮點、魔法感。", "詞旋轉同時縮小捲入，多詞間隔接續。", "請幫我做「漩渦 Text Vortex」：三個詞依序旋轉 300 度同時縮小捲入中心淡出，間隔 0.55 秒接續，橘字黑底奇幻感。"], ["一圈環形文字旋轉脈衝撲面而來。", "科幻開場、光環標題。", "文字沿圓環排列整環旋轉，scale 呼吸脈衝。", "請幫我做「圓環隧道 Ring Text Tunnel」：文字沿圓環排列「穿過光的圓環・」整環緩慢旋轉，同時 scale 在 0.82–1.06 間脈衝呼吸，橘字黑底。"], ["單字沿橢圓軌道繞圈，帶景深。", "Logo、標題環繞。", "近處放大變亮在前、遠處縮小變淡被遮擋。", "請幫我做「軌道 Text Orbit」：單字沿橢圓虛線軌道繞圈 4.2 秒，近處放大變亮在前方、遠處縮小變淡被遮擋，營造景深，軌道線淡虛線。"], ["四面寫字的方塊直向逐面翻轉。", "立體切換詞彙。", "方塊繞橫軸翻 90 度停一面，perspective 透視。", "請幫我做「方塊 Text Cube」：四面寫字的黑方塊繞橫軸逐面翻轉，每面停留 0.6 秒再翻 90 度，perspective 透視，翻完一圈循環。"], ["立體字的厚度方向轉一圈擺動。", "標題、復古海報字。", "多層偏移陰影堆出厚度，rotateY 左右擺。", "請幫我做「立體字 Extrude Text」：「立體」白字後方 8 層橘色偏移陰影堆出厚度，整字 rotateY 在 −24 到 24 度間擺動，黑底。"], ["像車站時刻表一樣翻牌換字。", "復古車站、時刻公告。", "每字一牌中線分割，上下翻動錯開換字。", "請幫我做「翻牌 Split Flap」：「準時出發」每字一張深色牌、中線分割，依序錯開 0.1 秒上下翻牌換字再翻回，像車站時刻表。"], ["卡片一張張翻面換字。", "切換公告、單字卡。", "rotateY 翻到 90 度瞬間換字，逐張錯開。", "請幫我做「翻卡 Flip Cards」：三張黑卡每張一字，依序錯開 0.15 秒 rotateY 翻面換成新字，翻到 90 度瞬間換字不露餡，停留後翻回循環。"], ["一個字一個字打出來再換掉。", "故事字幕、對話感標題。", "逐字打出、游標閃爍，停留後逐字刪除換句。", "請幫我做「打字機 Typewriter」：句子逐字打出每字 0.12 秒，尾端游標閃爍，打完停 1.5 秒逐字刪掉換下一句，兩句輪播。"], ["滾輪轉一轉停下來揭曉字。", "抽獎、結果揭曉。", "多滾輪高速捲動，依序減速停目標字帶回彈。", "請幫我做「拉霸 Slot Text」：三個滾輪各含多個字高速捲動，依序減速停在目標字，停下輕微回彈，像抽獎揭曉，3.4 秒一輪。"], ["數字滾動往上加的計數器。", "成績、粉絲數、金額。", "每位數獨立上下滾動，千分位逗號。", "請幫我做「計數器 Odometer」：數字從 0 滾動增加到 12,345，每位數獨立上下滾動，千分位逗號，2.5 秒到達後停留再重播。"], ["新聞標題在條內一個換一個。", "快訊、解說字幕條。", "標籤固定，標題上下滑動切換。", "請幫我做「標題切換 Headline Swap」快訊條：左「快訊」白底標籤，右黑條螢光標題每 2.2 秒上下滑動切換「全面免費／台灣上線／正式開放」，螢光底。"], ["點點組成的電子看板字橫捲。", "復古科技、街頭看板。", "圓點陣列組成字形，黑底螢光橫向捲動。", "請幫我做「LED 看板 LED Text」：黑底螢光黃綠點陣大字「最新消息・」橫向捲動，字由圓點組成、點距均勻，捲動無縫銜接，像電子看板。"], ["字沿中線上下裂開，露出另一個詞。", "轉場、反差揭曉。", "上下半分開移走露出下層詞，停留合回。", "請幫我做「上下裂開 Split Halves」：「分裂」白字沿中線上下裂開往兩邊移，露出下層螢光字「重生」，停留後合回，3.6 秒循環。"], ["空心描邊字一行一行填上顏色。", "疾風感 MV、描邊標題。", "填色由左掃描填滿，逐行延遲。", "請幫我做「空心字 Outline Text」：三行「疾風怒濤」粉紅描邊，填色由左往右掃描填滿、逐行延遲 0.5 秒，填滿停留後退場循環，黑底。"], ["大字被切成好幾條隨機錯開抖動。", "街頭 MV、故障風。", "水平切片短暫左右錯位，偶爾反色。", "請幫我做「故障切片 Glitch Slices」：「故障」大白字切成三條水平切片，隨機短暫左右錯位抖動後歸位，偶爾一條反色，黑底粉紅襯。"], ["文字變成窗，條紋圖案從字裡流過。", "俏皮祭典、圖案標題。", "字形當遮罩，內部圖案流動，字外透明。", "請幫我做「圖案遮罩 Text Mask Pattern」：「祭典」字形當遮罩，內部粉黑斜條紋持續流動，字外透明只見字形，用 background-clip: text 實現。"], ["長長的影子隨方向擺動。", "扁平插畫風標題。", "多層同色陰影拉長，影向左右擺。", "請幫我做「長陰影 Long Shadow」：白字後方 18 層粉紅陰影拉成長影，影子方向在右下與左下間緩慢擺動，4 秒一輪，扁平插畫風。"], ["空心字被液體慢慢裝滿。", "清爽 MV、進度感標題。", "波浪液面緩升填滿，滿格短暫停留再退下。", "請幫我做「液體填滿 Liquid Fill」：「滿」細字重空心字留呼吸空間，粉紅液體帶柔和波浪液面緩升填滿，滿格短暫停留再退下，4.8 秒循環、不壓迫。"], ["螢光筆色塊從字後面劃過強調。", "解說、重點標記。", "色塊左往右掃過字下半部，字保持可讀。", "請幫我做「螢光筆 Highlight Text」：「重點」白卡上螢光黃色塊從字後左往右劃過覆蓋下半部，停留後淡出重劃，字保持在色塊上方清楚可讀。"], ["斜線分界移動，兩邊顏色即時互換。", "切換標題、雙色對比。", "一字兩半黑白互換，分界左右移動。", "請幫我做「雙色反轉 Split Invert」：「反轉」大字被斜線分界切兩半，一半黑底白字、一半白底黑字，分界左右移動兩色即時互換，4.6 秒循環。"], ["字後面拖著一串半透明殘影漂移。", "漂浮 MV、夢幻標題。", "多層同字錯位縮小淡出，整組緩慢漂移。", "請幫我做「殘影 Text Echo」：主字後方拖 5 層半透明同字，依序錯位縮小淡出，整組緩慢漂移，黑底白字夢幻感。"]];
+var ACC={'網頁元件':'#2f7cf6','表單元件':'#a4133c','App 動態效果':'#ef3b47','文字動態':'#e7549a'};
+var overlay=document.getElementById('detailOverlay'),panel=document.getElementById('detailPanel');
+var curName='',curPrompt='',lastFocus=null;
+function el(id){return document.getElementById(id)}
+function toast(msg){if(window.__showToast)window.__showToast(msg)}
+function copyText(text,btn,label){
+  function done(){toast('已複製：'+(text.length>26?text.slice(0,26)+'…':text));
+    if(btn){var old=btn.textContent;btn.textContent='✓ 已複製';setTimeout(function(){btn.textContent=old},1600)}}
+  function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(ta);done()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fallback)}else fallback();
+}
+function openDetail(cell,idx){
+  var d=DETAIL[idx];if(!d)return;
+  var page=cell.closest('.page');
+  var cat=page&&page.querySelector('.sname')?page.querySelector('.sname').textContent:'';
+  var num=cell.querySelector('.u-num')?cell.querySelector('.u-num').textContent:'';
+  var zh=cell.querySelector('.u-zh').textContent,en=cell.querySelector('.u-en').textContent;
+  curName=zh+' '+en;curPrompt=d[3];
+  panel.style.setProperty('--dacc',ACC[cat]||'#232323');
+  el('dCat').textContent=cat+' '+num;
+  el('dTitle').textContent=zh;el('dEn').textContent=en;
+  el('dDesc').textContent=cell.querySelector('.u-desc').textContent;
+  el('dWhat').textContent=d[0];el('dUse').textContent=d[1];el('dHow').textContent=d[2];
+  el('dPrompt').textContent=d[3];
+  panel.scrollTop=0;
+  lastFocus=document.activeElement;
+  overlay.classList.add('open');window.__detailOpen=true;
+  el('dClose').focus();
+}
+function closeDetail(){
+  overlay.classList.remove('open');window.__detailOpen=false;
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+el('dClose').addEventListener('click',closeDetail);
+overlay.addEventListener('click',function(e){if(e.target===overlay)closeDetail()});
+document.addEventListener('keydown',function(e){if(window.__detailOpen&&e.key==='Escape')closeDetail()});
+el('dCopyPrompt').addEventListener('click',function(){copyText(curPrompt,this)});
+el('dCopyName').addEventListener('click',function(){copyText(curName,this)});
+/* 點一格開解說；拖曳選字、滑動翻頁、點示範裡的控件都不開 */
+var downX=null,downY=null;
+document.addEventListener('pointerdown',function(e){downX=e.clientX;downY=e.clientY},{passive:true});
+document.querySelectorAll('.u-cell').forEach(function(cell,idx){
+  cell.title='點看解說，複製 AI 指令';
+  var meta=cell.querySelector('.u-meta');
+  if(meta)meta.setAttribute('aria-label','看解說：'+cell.dataset.name);
+  cell.addEventListener('click',function(e){
+    if(window.__detailOpen)return;
+    if(downX!==null&&Math.hypot(e.clientX-downX,e.clientY-downY)>8)return;
+    var sel=window.getSelection&&window.getSelection().toString().trim();
+    if(sel)return;
+    if(e.target.closest('input,select,textarea,label,[contenteditable],a,[draggable="true"]'))return;
+    var btn=e.target.closest('button');
+    if(btn&&!btn.classList.contains('u-meta'))return;
+    openDetail(cell,idx);
+  });
+});
 })();
 </script>
 </body>
