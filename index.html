@@ -3000,10 +3000,10 @@ function measure(){
     j.dot.style.setProperty('--y',(cy/j.demo.offsetHeight*100)+'%');
     if(j.cur){
       if(j.spec.cursor==='tip'){
-        j.cur.style.setProperty('--sx','174px');j.cur.style.setProperty('--sy','94px');
+        j.cur.style.setProperty('--sx',(j.demo.offsetWidth-30)+'px');j.cur.style.setProperty('--sy',(j.demo.offsetHeight-14)+'px');
         j.cur.style.setProperty('--ex',(cx+5)+'px');j.cur.style.setProperty('--ey',(cy+6)+'px');
       }else{
-        j.cur.style.setProperty('--sx','166px');j.cur.style.setProperty('--sy','94px');
+        j.cur.style.setProperty('--sx',(j.demo.offsetWidth-38)+'px');j.cur.style.setProperty('--sy',(j.demo.offsetHeight-14)+'px');
         j.cur.style.setProperty('--ex',cx+'px');j.cur.style.setProperty('--ey',cy+'px');
       }
     }
@@ -3842,6 +3842,100 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .u-en{height:17px;line-height:17px;font-size:13px}
 .u-desc{height:34px;line-height:17px;font-size:13px}
 .u-foot{bottom:var(--footB,20px)}
+/* 卡片長高後 demo 內部跟著分佈：頂部元素貼頂、底部元素貼底、
+   清單/圖片區撐滿中間，不再全部擠在上半截或跑到中間。
+   只在手機直版（卡片變長時）生效，桌機 108px 高維持原構圖。 */
+/* 第1頁 網頁9 */
+.u-page .w-ham .mini{display:flex;flex-direction:column}
+.u-page .w-ham .mini>div:nth-child(2){flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.u-page .w-ham .side{display:flex;flex-direction:column;justify-content:space-between;padding:14px 14px 18px}
+.u-page .w-ham .side .x{margin-bottom:0}
+.u-page .w-ham .side .bar{margin-top:0!important}
+.u-page .w-kebab .mini{display:flex;flex-direction:column}
+.u-page .w-kebab .row{flex:1;height:auto;min-height:25px}
+.u-page .w-kebab .menu{top:22px}
+.u-page .w-modal .mini>div:first-child{height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+.u-page .w-modal .mini .btn{margin-top:auto!important;align-self:flex-start}
+.u-page .w-toast .mini{display:flex;flex-direction:column}
+.u-page .w-toast .mini>div:nth-child(2){flex:1;display:flex;flex-direction:column}
+.u-page .w-toast .mini>div:nth-child(2)>div:last-child{flex:1;height:auto!important}
+.u-page .w-toast .save{bottom:48px}
+.u-page .w-toast .pill{bottom:10px}
+.u-page .w-tip .bubble{top:auto;bottom:88px}
+.u-page .w-tip .q{top:auto;bottom:40px}
+.u-page .w-acc{justify-content:stretch}
+.u-page .w-acc .item{flex:1;display:flex;flex-direction:column;justify-content:center}
+.u-page .w-car .arrow{top:50%;margin-top:-16px}
+.u-page .w-car .ph .m1{border-left-width:62px;border-right-width:62px;border-bottom-width:62px}
+.u-page .w-car .ph .m2{left:78px;border-left-width:48px;border-right-width:48px;border-bottom-width:44px}
+.u-page .w-skel2 .layer{display:flex;flex-direction:column}
+.u-page .w-skel2 .layer>.skel:nth-child(2){flex:1;height:auto!important}
+.u-page .w-skel2 .post-img{flex:1;height:auto;min-height:36px}
+.u-page .w-skel2 .post-img .m1{border-left-width:72px;border-right-width:72px;border-bottom-width:64px}
+.u-page .w-skel2 .post-img .m2{left:88px;border-left-width:56px;border-right-width:56px;border-bottom-width:78px}
+.u-page .w-sheet .mini{display:flex;flex-direction:column}
+.u-page .w-sheet .mini>div:nth-child(2){flex:1;display:flex;flex-direction:column;padding-bottom:72px!important}
+.u-page .w-sheet .mini>div:nth-child(2)>div:nth-child(2){flex:1;height:auto!important}
+.u-page .w-sheet .mini .btn{align-self:flex-start}
+/* 表單：整組垂直置中（拿掉為 108px 高加的 padding-top），
+   可長高的欄位（多行/拖放/富文字/月曆）撐滿 */
+.u-page .f-demo{justify-content:center}
+.u-page .f-checks,.u-page .f-time,.u-page .f-slider,.u-page .f-rating,
+.u-page .f-otp,.u-page .f-upload,.u-page .f-color{padding-top:0}
+.u-page .f-step{padding:0 4px}
+.u-page textarea.f-in{height:118px}
+.u-page .f-demo .f-drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0}
+.u-page .f-rich .edit{flex:1}
+.u-page .f-upload{justify-content:space-between}
+.u-page .f-cal .days button{height:23px}
+.u-page .f-list div,.u-page .f-ac .sug div{padding:5px 10px}
+.u-page .f-color .swatch{width:62px;height:62px}
+/* App：清單列平均撐滿、圖片區長高、底部面板/膠囊/愛心貼底 */
+.u-page .a-list .it{flex:1;height:auto;min-height:29px}
+.u-page .a-list .a-thumb{height:42px}
+.u-page .a-pull .inner{bottom:10px}
+.u-page .a-pull .it{flex:1;height:auto;min-height:26px}
+.u-page .a-rubber .inner{bottom:10px}
+.u-page .a-rubber .it{flex:1;height:auto;min-height:29px}
+.u-page .a-swipe{padding:10px 0;box-sizing:border-box}
+.u-page .a-swipe .rowwrap{flex:1}
+.u-page .a-swipe .front{height:100%;box-sizing:border-box}
+.u-page .a-car2 .track{top:12px;bottom:30px}
+.u-page .a-car2 .ph{height:100%}
+.u-page .a-drawer2 .menu{justify-content:space-evenly}
+.u-page .a-drawer2 .side-photos .ph{flex:1;height:auto}
+.u-page .a-sheet2 .sheet{height:auto;padding:12px 14px 14px}
+.u-page .a-sheet2 .days span{height:26px;line-height:20px}
+.u-page .a-toastwrap .a-list{inset:10px 10px 56px}
+.u-page .a-toastwrap .a-thumb{width:52px!important;height:64px!important}
+.u-page .a-like2 .a-card{top:10px!important;bottom:10px!important;display:flex;flex-direction:column}
+.u-page .a-like2 .a-thumb{flex:1;height:auto!important;min-height:58px}
+.u-page .a-ctx .cards{inset:12px 12px 112px}
+.u-page .a-ctx .mini2 .a-thumb{height:56px}
+.u-page .a-spinbox{width:112px;height:112px}
+@keyframes sharedPh{0%,18%{height:84px}38%,82%{height:132px}96%,100%{height:84px}}
+@keyframes confFall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),170px) rotate(var(--rot));opacity:0}}
+/* 文字：拿掉為 108px 高加的 padding-top/margin，整組回到正中；
+   上下帶子改百分比貼齊上下、印章斜向均勻分佈 */
+.u-page .t1 .w{margin-top:0}
+.u-page .t1 .sparks i{top:50%}
+.u-page .t3 .stamp:nth-child(2){top:16%!important}
+.u-page .t3 .stamp:nth-child(3){top:43%!important}
+.u-page .t3 .stamp:nth-child(4){top:70%!important}
+.u-page .t5{padding-top:0;justify-content:center;gap:4px}
+.u-page .t9 .huge{margin-top:0}
+.u-page .t10,.u-page .t15{padding-top:0}
+.u-page .t11{padding-top:0;justify-content:center}
+.u-page .t12 .band.a{top:16%}
+.u-page .t12 .band.b{bottom:16%}
+.u-page .t14{padding-top:0;justify-content:center;gap:6px}
+.u-page .t16 .tape.a{top:22%}
+.u-page .t16 .tape.b{bottom:22%}
+.u-page .t25,.u-page .t26,.u-page .t28,.u-page .t29{padding-top:0}
+.u-page .t27{padding:0 20px;justify-content:center}
+.u-page .t32 .stage,.u-page .t34 .stage{margin-top:0}
+.u-page .t33{padding-top:0;justify-content:center}
+.u-page .t38 .hlbox{margin:0 14px}
 }
 </style>
 <script>
