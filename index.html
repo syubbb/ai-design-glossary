@@ -2940,7 +2940,7 @@ typeLoop(q('.search-in'),'設計',{speed:340,cycle:3600,hold:2200});
 (function(){
 /* 第1頁：全格同步（原GIF同幀點），水滴/游標位置量測目標正中 */
 var W={
- '漢堡選單':{px:[19,14],mode:'twice',jx:3,jy:5},
+ '漢堡選單':{px:[19,14],mode:'twice',jx:0,jy:1},
  '三點選單':{sel:'.dots',mode:'twice'},
  '彈出視窗':{sel:'.btn.red',mode:'once'},
  '浮動通知':{sel:'.save',mode:'once',cursor:'toast'},
@@ -3936,6 +3936,41 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .u-page .t32 .stage,.u-page .t34 .stage{margin-top:0}
 .u-page .t33{padding-top:0;justify-content:center}
 .u-page .t38 .hlbox{margin:0 14px}
+/* 第1頁逐格對位（demo 長高到 240 後量測修正）：
+   01 側欄 ✕ 與頂欄 ☰ 同高；02 選單掛在第一列 ⋮ 正下方、右緣對齊 ⋮ 中心；
+   03 對話框按鈕與刪除鈕同高；04 頂欄不被壓扁、輸入框固定高（儲存鈕不再落在框內）、
+   已儲存膠囊回到正中（原本 left:57% 是 108 高時避開儲存鈕的舊偏移）；
+   05 泡泡＋問號整組回到 demo 正中；06 每列標題固定同間距（展開列不再擠壓其他列）；
+   08 骨架層與完成層逐列對齊（頭像列/圖片/說明同 y）；09 分享鈕與其他按鈕同高 */
+.u-page .w-ham .side{padding-top:5px}
+.u-page .w-kebab .menu{top:40px;right:18px}
+.u-page .w-modal .dlg .ops span{padding:9px 16px}
+.u-page .w-toast .mini>div:first-child{flex:none}
+.u-page .w-toast .mini>div:nth-child(2)>div:last-child{flex:none;height:56px!important}
+.u-page .w-toast .save{bottom:60px}
+.u-page .w-toast .pill{left:50%;width:60%;bottom:14px}
+.u-page .w-tip .q{bottom:76px}
+.u-page .w-tip .bubble{bottom:112px}
+.u-page .w-acc .item{justify-content:flex-start;padding-top:12px}
+.u-page .w-skel2 .layer>.top{height:38px;flex:none}
+.u-page .w-skel2 .layer>.skel:nth-child(2){margin-top:7px!important}
+.u-page .w-skel2 .layer:not(.loaded)>.skel:last-child{margin:9px 0 3px!important}
+.u-page .w-sheet .mini .btn{padding:9px 20px!important;font-size:13px!important;min-height:38px!important}
+/* 第3頁逐格對位：13/14 滑桿加高、範圍滑鈕放大對準軌道中心；
+   15 色票與右欄上下對齊（色碼靠上、色點靠下，底緣與色票切齊）；
+   16 檔名不再貼頂（padding-top 被舊規則清掉）、進度條置中、狀態貼底；
+   18 星星、19 驗證碼格、20 工具列按鈕放大到與其他按鈕同級 */
+.u-page .f-slider>input[type=range]{height:40px}
+.u-page .range2 .th{width:22px;height:22px;top:3px}
+.u-page .f-color{display:grid;grid-template-columns:62px 1fr;grid-template-rows:1fr 1fr;column-gap:12px;align-items:center}
+.u-page .f-color .swatch{grid-row:1/3}
+.u-page .f-color .hex{align-self:end;padding-bottom:5px}
+.u-page .f-color .dots{align-self:start;padding-top:5px;margin-left:0}
+.u-page .f-color .dots button{width:22px;height:22px}
+.u-page .f-upload{padding-top:14px;padding-bottom:14px}
+.u-page .f-rating .stars button{font-size:30px;min-width:34px;min-height:44px}
+.u-page .f-otp input{max-width:none;height:52px;font-size:21px}
+.u-page .f-rich .tools button{width:40px;height:36px}
 }
 </style>
 <script>
