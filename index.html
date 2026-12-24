@@ -3732,7 +3732,8 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
    玻璃感 D 形圓弧底——外弧與 touch bar 膠囊圓端同心（bar 高 48 半徑 24，
    弧底半徑 18、左右各內縮 1px 對齊圓心，四周留白一致），內側邊微凹、
    上下角圓潤；漸層半透明（上亮下透、底部帶一點藍紫）＋細白邊＋
-   內圈弧線高光＋柔影，內嵌深紫灰漸層圓角三角。左右鏡像對稱，靜止不動；
+   內圈弧線高光＋柔影，內嵌柔和粉→紫→藍漸層圓角 chevron 線條
+   （白光暈襯底＋上臂白高光，無深色填充）。左右鏡像對稱，靜止不動；
    按壓往翻頁方向輕推並微縮，第一頁左淡/最後頁右淡（disabled） */
 #pgPrev{justify-content:flex-start;padding-left:1px}
 #pgNext{justify-content:flex-end;padding-right:1px}
@@ -3744,8 +3745,9 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .pg-arr .arr-base{stroke:rgba(255,255,255,.95);stroke-width:1.1}
 .pg-arr .arr-rim{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.3;stroke-linecap:round}
 .pg-arr .arr-shade{fill:none;stroke:rgba(105,80,125,.16);stroke-width:1.3;stroke-linecap:round}
-.pg-arr .arr-tri{stroke-linejoin:round;stroke-width:3}
-.pg-arr .arr-glint{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.2;stroke-linecap:round}
+.pg-arr .arr-chev-halo{fill:none;stroke:rgba(255,255,255,.55);stroke-width:7.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-arr .arr-chev{fill:none;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.pg-arr .arr-glint{fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.3;stroke-linecap:round}
 @media(hover:hover){.pg-btn:hover:not(:disabled) .pg-arr{transform:scale(1.05)}}
 #pgPrev:active:not(:disabled) .pg-arr{transform:translateX(-1.5px) scale(.92)}
 #pgNext:active:not(:disabled) .pg-arr{transform:translateX(1.5px) scale(.92)}
@@ -3767,10 +3769,10 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 </style>
 <nav id="pgNav" aria-label="翻頁">
   <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrInkL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4f6e" stop-opacity=".82"/><stop offset="1" stop-color="#2e2838" stop-opacity=".9"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-tri" fill="url(#arrInkL)" stroke="url(#arrInkL)" d="M15.5 22 L28.5 14.8 L28.5 29.2 Z"/><path class="arr-glint" d="M18.8 21.3 L26.2 17.1"/></svg></span></button>
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrChevL" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ff9ec4"/><stop offset=".52" stop-color="#c3a6f2"/><stop offset="1" stop-color="#7fb0ff"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevL)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
     <span class="pg-gesture" aria-hidden="true">
     </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrInkR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4f6e" stop-opacity=".82"/><stop offset="1" stop-color="#2e2838" stop-opacity=".9"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-tri" fill="url(#arrInkR)" stroke="url(#arrInkR)" d="M15.5 22 L28.5 14.8 L28.5 29.2 Z"/><path class="arr-glint" d="M18.8 21.3 L26.2 17.1"/></svg></span></button>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrChevR" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ff9ec4"/><stop offset=".52" stop-color="#c3a6f2"/><stop offset="1" stop-color="#7fb0ff"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevR)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
   </div>
 </nav>
 <script>
