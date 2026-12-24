@@ -3971,6 +3971,10 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .u-page .f-rating .stars button{font-size:30px;min-width:34px;min-height:44px}
 .u-page .f-otp input{max-width:none;height:52px;font-size:21px}
 .u-page .f-rich .tools button{width:40px;height:36px}
+/* 20 富文字：編輯框不再撐滿留大片空白，改固定高，
+   工具列＋編輯框整組在 demo 內垂直置中，範例文字在框內垂直置中 */
+.u-page .f-rich{justify-content:center}
+.u-page .f-rich .edit{flex:none;height:68px;display:flex;align-items:center}
 }
 </style>
 <script>
