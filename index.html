@@ -3726,22 +3726,29 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .pg-btn{flex:0 0 92px;display:flex;align-items:center;justify-content:center;gap:1px;
   font-size:14px;font-weight:800;color:#3a372f;border-radius:999px;padding:0;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
-.pg-btn:active{background:rgba(255,255,255,.5)}
 .pg-btn:focus-visible{outline:2px solid #ef3b47;outline-offset:-2px}
-.pg-btn:disabled{opacity:.28}
-/* 左右兩端半透明圓弧三角箭頭：半橢圓弧底（弧朝外、內側微凹）＋
-   圓角三角，靜止不動；點按微縮，第一頁左淡/最後頁右淡（disabled） */
-#pgPrev{justify-content:flex-start;padding-left:5px}
-#pgNext{justify-content:flex-end;padding-right:5px}
-.pg-arr{display:block;width:40px;height:40px;flex:none;pointer-events:none;
-  transition:transform .12s ease}
-.pg-arr svg{display:block;width:40px;height:40px;overflow:visible;
-  filter:drop-shadow(0 2px 5px rgba(120,90,130,.25))}
+.pg-btn:disabled{opacity:.3;filter:saturate(.35)}
+/* 左右兩端半透明圓弧三角箭頭（重新設計）：
+   玻璃感 D 形圓弧底——外弧與 touch bar 膠囊圓端同心（bar 高 48 半徑 24，
+   弧底半徑 18、左右各內縮 1px 對齊圓心，四周留白一致），內側邊微凹、
+   上下角圓潤；漸層半透明（上亮下透、底部帶一點藍紫）＋細白邊＋
+   內圈弧線高光＋柔影，內嵌深紫灰漸層圓角三角。左右鏡像對稱，靜止不動；
+   按壓往翻頁方向輕推並微縮，第一頁左淡/最後頁右淡（disabled） */
+#pgPrev{justify-content:flex-start;padding-left:1px}
+#pgNext{justify-content:flex-end;padding-right:1px}
+.pg-arr{display:block;width:44px;height:44px;flex:none;pointer-events:none;
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1)}
+.pg-arr svg{display:block;width:44px;height:44px;overflow:visible;
+  filter:drop-shadow(0 3px 6px rgba(110,80,120,.28))}
 #pgNext .pg-arr svg{transform:scaleX(-1)}
-.pg-arr .arr-base{fill:rgba(255,255,255,.48);stroke:rgba(255,255,255,.85);stroke-width:1.2}
-.pg-arr .arr-tri{fill:rgba(74,64,84,.58)}
-.pg-arr .arr-hi{fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linecap:round}
-.pg-btn:active:not(:disabled) .pg-arr{transform:scale(.9)}
+.pg-arr .arr-base{stroke:rgba(255,255,255,.95);stroke-width:1.1}
+.pg-arr .arr-rim{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.3;stroke-linecap:round}
+.pg-arr .arr-shade{fill:none;stroke:rgba(105,80,125,.16);stroke-width:1.3;stroke-linecap:round}
+.pg-arr .arr-tri{stroke-linejoin:round;stroke-width:3}
+.pg-arr .arr-glint{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.2;stroke-linecap:round}
+@media(hover:hover){.pg-btn:hover:not(:disabled) .pg-arr{transform:scale(1.05)}}
+#pgPrev:active:not(:disabled) .pg-arr{transform:translateX(-1.5px) scale(.92)}
+#pgNext:active:not(:disabled) .pg-arr{transform:translateX(1.5px) scale(.92)}
 .pg-gesture{flex:1;min-width:0;pointer-events:none}
 @media(max-width:360px){.pg-btn{flex-basis:80px}}
 /* 電腦網頁不用 touch bar（翻頁靠滾輪/方向鍵/圓點）；與版型斷點一致 */
@@ -3760,10 +3767,10 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 </style>
 <nav id="pgNav" aria-label="翻頁">
   <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="arr-base" d="M35 3.5 A29 16.5 0 1 0 35 36.5 Q30.5 20 35 3.5 Z"/><path class="arr-hi" d="M13.5 11.5 Q9.5 20 13.5 28.5"/><path class="arr-tri" d="M15.8 17.6 Q13.2 20 15.8 22.4 L25.6 28.2 Q28.4 29.8 28.4 26.6 L28.4 13.4 Q28.4 10.2 25.6 11.8 Z"/></svg></span></button>
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrInkL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4f6e" stop-opacity=".82"/><stop offset="1" stop-color="#2e2838" stop-opacity=".9"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-tri" fill="url(#arrInkL)" stroke="url(#arrInkL)" d="M15.5 22 L28.5 14.8 L28.5 29.2 Z"/><path class="arr-glint" d="M18.8 21.3 L26.2 17.1"/></svg></span></button>
     <span class="pg-gesture" aria-hidden="true">
     </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="arr-base" d="M35 3.5 A29 16.5 0 1 0 35 36.5 Q30.5 20 35 3.5 Z"/><path class="arr-hi" d="M13.5 11.5 Q9.5 20 13.5 28.5"/><path class="arr-tri" d="M15.8 17.6 Q13.2 20 15.8 22.4 L25.6 28.2 Q28.4 29.8 28.4 26.6 L28.4 13.4 Q28.4 10.2 25.6 11.8 Z"/></svg></span></button>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".74"/><stop offset=".45" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#c9d4ff" stop-opacity=".2"/></linearGradient><linearGradient id="arrInkR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4f6e" stop-opacity=".82"/><stop offset="1" stop-color="#2e2838" stop-opacity=".9"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-tri" fill="url(#arrInkR)" stroke="url(#arrInkR)" d="M15.5 22 L28.5 14.8 L28.5 29.2 Z"/><path class="arr-glint" d="M18.8 21.3 L26.2 17.1"/></svg></span></button>
   </div>
 </nav>
 <script>
