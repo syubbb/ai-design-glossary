@@ -3728,24 +3728,39 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
 .pg-btn:active{background:rgba(255,255,255,.5)}
 .pg-btn:focus-visible{outline:2px solid #ef3b47;outline-offset:-2px}
-.pg-btn:disabled{opacity:.3}
+.pg-btn:disabled{opacity:.28}
+/* 左右兩端半透明圓弧三角箭頭：半橢圓弧底（弧朝外、內側微凹）＋
+   圓角三角，靜止不動；點按微縮，第一頁左淡/最後頁右淡（disabled） */
+#pgPrev{justify-content:flex-start;padding-left:5px}
+#pgNext{justify-content:flex-end;padding-right:5px}
+.pg-arr{display:block;width:40px;height:40px;flex:none;pointer-events:none;
+  transition:transform .12s ease}
+.pg-arr svg{display:block;width:40px;height:40px;overflow:visible;
+  filter:drop-shadow(0 2px 5px rgba(120,90,130,.25))}
+#pgNext .pg-arr svg{transform:scaleX(-1)}
+.pg-arr .arr-base{fill:rgba(255,255,255,.48);stroke:rgba(255,255,255,.85);stroke-width:1.2}
+.pg-arr .arr-tri{fill:rgba(74,64,84,.58)}
+.pg-arr .arr-hi{fill:none;stroke:rgba(255,255,255,.75);stroke-width:1.6;stroke-linecap:round}
+.pg-btn:active:not(:disabled) .pg-arr{transform:scale(.9)}
 .pg-gesture{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;
   color:#6b5a6e;font-size:11px;font-weight:700;letter-spacing:.08em;pointer-events:none}
 /* 手勢 icon：純白填充黑線手（無膚色/指甲/皺紋/袖口，照附圖），以指尖為支點
    左右拖曳、微微傾斜＋彈性起伏，身後拖流星尾巴 */
 .pg-track{position:relative;width:118px;height:40px;flex:none}
-.pg-hand{position:absolute;left:50%;top:50%;width:38px;height:44px;margin:-22px 0 0 -19px;
-  transform-origin:34% 18%;animation:pgDrag 2.4s ease-in-out infinite;will-change:transform}
-.pg-hand svg{position:relative;z-index:2;display:block;width:38px;height:44px;overflow:visible;
-  transform-origin:34% 18%;animation:pgPress 2.4s ease-in-out infinite;
+.pg-hand{position:absolute;left:50%;top:50%;width:36px;height:42px;margin:-21px 0 0 -18px;
+  transform-origin:46% 19%;animation:pgDrag 2.4s ease-in-out infinite;will-change:transform}
+.pg-hand svg{position:relative;z-index:2;display:block;width:36px;height:42px;overflow:visible;
+  transform-origin:46% 19%;animation:pgPress 2.4s ease-in-out infinite;
   filter:drop-shadow(0 3px 4px rgba(60,70,90,.28))}
 /* 指尖藍色同心圓：雙圈漣漪，內圈實心 */
 .pg-touch,.pg-touch2{transform-box:fill-box;transform-origin:center;animation:pgTouch 1.2s ease-out infinite}
 .pg-touch2{animation-delay:.6s}
+.pg-arc{transform-box:fill-box;transform-origin:center;animation:pgArc 2.4s ease-in-out infinite}
+@keyframes pgArc{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
 @keyframes pgTouch{0%{transform:scale(.72);opacity:.95}70%,100%{transform:scale(1.14);opacity:.35}}
 /* 按壓彈性：滑動中段指尖輕壓（微縮），換向時回彈微伸 */
 @keyframes pgPress{0%,50%,100%{transform:scale(1.015,.985)}25%,75%{transform:scale(.985,1.02)}}
-.pg-tail{position:absolute;top:9px;width:58px;height:14px;margin-top:-7px;z-index:1;opacity:0}
+.pg-tail{position:absolute;top:7px;width:58px;height:14px;margin-top:-7px;z-index:1;opacity:0}
 .pg-tail::before{content:"";position:absolute;inset:0;
   clip-path:polygon(0 50%,100% 0,100% 100%)}
 .pg-tail::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;
@@ -3775,7 +3790,7 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 @media(max-width:1023px){html{touch-action:pan-y pinch-zoom}}
 /* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
 @media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
-@media(prefers-reduced-motion:reduce){.pg-bar,.pg-hand,.pg-hand svg,.pg-tail,.pg-touch,.pg-touch2{animation:none}.pg-tail{display:none}.pg-btn{transition:none}}
+@media(prefers-reduced-motion:reduce){.pg-bar,.pg-hand,.pg-hand svg,.pg-tail,.pg-touch,.pg-touch2,.pg-arc{animation:none}.pg-tail{display:none}.pg-btn,.pg-arr{transition:none}}
 /* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
 .u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-dots button.on{width:24px;background:var(--u-red)}
@@ -3784,11 +3799,11 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 </style>
 <nav id="pgNav" aria-label="翻頁">
   <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"></button>
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="arr-base" d="M35 3.5 A29 16.5 0 1 0 35 36.5 Q30.5 20 35 3.5 Z"/><path class="arr-hi" d="M13.5 11.5 Q9.5 20 13.5 28.5"/><path class="arr-tri" d="M15.8 17.6 Q13.2 20 15.8 22.4 L25.6 28.2 Q28.4 29.8 28.4 26.6 L28.4 13.4 Q28.4 10.2 25.6 11.8 Z"/></svg></span></button>
     <span class="pg-gesture" aria-hidden="true">
-      <span class="pg-track"><span class="pg-hand"><i class="pg-tail tl"></i><i class="pg-tail tr"></i><svg viewBox="0 0 56 64" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="pg-touch" cx="19" cy="11" r="9" fill="rgba(127,196,234,.16)" stroke="#7fc4ea" stroke-width="2.6"/><circle class="pg-touch2" cx="19" cy="11" r="6.2" fill="none" stroke="#a8d8f2" stroke-width="2"/><circle cx="19" cy="11" r="4.4" fill="#8ecfee"/><path d="M14.8 15 C14.3 10.5 16.2 7 19.6 7.2 C23 7.4 24.9 10.4 25.4 14.5 L26.8 23.5 C27.8 20.8 30.6 19.6 33 20.7 C35.3 21.8 35.9 24.3 35.5 26.8 C36.7 24.2 39.5 23.2 41.8 24.3 C44 25.4 44.6 27.9 44.2 30.4 C45.5 28.2 48.2 27.4 49.9 29 C51.6 30.6 51.6 34 50.9 38 C50.2 43 49.6 47.5 49.8 51.5 L33.5 61.5 C28.5 56.5 24.8 51 23.2 45 C17.5 44.8 10.5 43.2 7.2 40.2 C5.2 38.4 6.2 35.2 9.4 34.4 C13.5 33.4 18.5 35 21 37.2 C19 32 17.5 28 16.8 24.5 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/></svg></span></span>
+      <span class="pg-track"><span class="pg-hand"><i class="pg-tail tl"></i><i class="pg-tail tr"></i><svg viewBox="0 0 56 72" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pg-arc" d="M11 10 Q28 -2 45 10 M11 10 L6.2 6.4 M11 10 L16.2 7.2 M45 10 L49.8 6.4 M45 10 L39.8 7.2" fill="none" stroke="#7fc4ea" stroke-width="2.6"/><g transform="translate(0 9)"><circle class="pg-touch" cx="25.5" cy="5" r="8.6" fill="rgba(127,196,234,.16)" stroke="#7fc4ea" stroke-width="2.6"/><circle class="pg-touch2" cx="25.5" cy="5" r="5.8" fill="none" stroke="#a8d8f2" stroke-width="2"/><circle cx="25.5" cy="5" r="4" fill="#8ecfee"/><path d="M22 34 V12 Q22 5 25.5 5 Q29 5 29 12 V21 C30 18 36.8 18 37.4 22 C37.8 24.8 36.2 26.6 34.4 27 C36.2 24.6 42.4 25 43 28.6 C43.4 31.2 42 32.8 40.4 33.2 C42.4 31.2 47.8 32 48.4 35.6 C48.8 38.4 47.4 40.2 45.8 40.6 L46.5 60 Q46.5 61.5 45 61.5 H31 Q29.5 61.5 29.5 60 L28.5 47 C23 47.5 13 48 9 45.2 C6 43 7 38.8 11 38.2 C15.5 37.6 19.8 39 22 40.5 Z" fill="#ffffff" stroke="#111111" stroke-width="3"/><path d="M29.2 53.5 H46.3" fill="none" stroke="#111111" stroke-width="3"/></g></svg></span></span>
     </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"></button>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="arr-base" d="M35 3.5 A29 16.5 0 1 0 35 36.5 Q30.5 20 35 3.5 Z"/><path class="arr-hi" d="M13.5 11.5 Q9.5 20 13.5 28.5"/><path class="arr-tri" d="M15.8 17.6 Q13.2 20 15.8 22.4 L25.6 28.2 Q28.4 29.8 28.4 26.6 L28.4 13.4 Q28.4 10.2 25.6 11.8 Z"/></svg></span></button>
   </div>
 </nav>
 <script>
@@ -3867,29 +3882,37 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
      整體 scale(1/s) 反縮放，讓寬高在放大後看起來跟未放大一模一樣。
      零 transition、只在數值真的變了才寫入，看起來完全不動；
      未放大（scale≈1）歸零，回到純 fixed 貼底部。 */
-  var vv=window.visualViewport,base=null,lastFit='';
+  var vv=window.visualViewport,nav=document.getElementById('pgNav'),
+      base=null,lastFit='',mq=window.matchMedia('(min-width:1024px)');
   function measure(){
-    /* offset* 是未套 transform 的版面位置（含 safe-area 邊距） */
+    /* 版面尺寸一律用 layout viewport（#pgNav fixed inset:0 的寬高、
+       offset* 未套 transform 的版面位置），絕不用 innerWidth/Height：
+       iOS Safari 捏合放大時 inner* 會跟著 visual viewport 縮小，
+       拿它算底邊距會算出負值、把 bar 推到可見畫面外（實測不跟隨的元兇）。
+       layout 尺寸放大時不變，任何時候重測都正確。 */
     base={l:bar.offsetLeft,t:bar.offsetTop,w:bar.offsetWidth,h:bar.offsetHeight,
-      iw:window.innerWidth,ih:window.innerHeight};
-    base.bm=base.ih-base.t-base.h; /* 底邊距 */
+      lw:nav.offsetWidth,lh:nav.offsetHeight};
+    base.rm=base.lw-base.l-base.w; /* 右邊距 */
+    base.bm=base.lh-base.t-base.h; /* 底邊距 */
   }
   function fitBar(){
-    if(!vv||!bar.offsetWidth)return;
-    if(!base||base.iw!==window.innerWidth||base.ih!==window.innerHeight)measure();
+    if(!vv||mq.matches)return; /* 桌機不顯示 */
+    if(!base){measure();if(!base.w)return}
     var s=vv.scale||1;
-    if(s<=1.001&&Math.abs(vv.offsetLeft)<0.5&&Math.abs(vv.offsetTop)<0.5){
+    /* 可見畫面完整蓋住版面（未放大、工具列未遮）才歸零純 fixed；
+       放大或工具列遮住底部時都要補償貼齊可見底部 */
+    if(s<=1.001&&Math.abs(vv.offsetLeft)<0.5&&Math.abs(vv.offsetTop)<0.5&&
+       vv.width>=base.lw-1&&vv.height>=base.lh-1){
       if(lastFit){bar.style.transform='';lastFit=''}
       return;
     }
-    /* 寬度嚴格以「看得到的可見寬」為準：左右各留 12 螢幕 px 邊距，
-       目標寬 = vv.width - 24/s，絕不超過可見畫面（不用版面寬推算，
-       避免 vv.width 與 innerWidth/s 不一致時 bar 伸出螢幕外）。
-       高度維持 1/s 反縮放、底邊貼齊可見畫面底部。 */
-    var mx=Math.min(12/s,vv.width*0.04);
-    var targetW=Math.max(0,vv.width-2*mx);
-    var sx=targetW/base.w, sy=1/s;
-    var tx=vv.offsetLeft+mx-base.l;
+    /* vv.offset/width/height 都是 layout px。目標：bar 在螢幕上的
+       左右/底邊距與未放大時相同（邊距除以 s 換回 layout px），
+       寬 = 可見寬 - 兩側邊距，絕不超出可見畫面；高 1/s 反縮放。
+       transform-origin 左上角，translate = 目標左上 - 版面左上。 */
+    var targetW=Math.max(0,vv.width-(base.l+base.rm)/s);
+    var sx=targetW/base.w,sy=1/s;
+    var tx=vv.offsetLeft+base.l/s-base.l;
     var ty=vv.offsetTop+vv.height-base.bm/s-base.h*sy-base.t;
     var key=tx.toFixed(2)+','+ty.toFixed(2)+','+sx.toFixed(5)+','+sy.toFixed(5);
     if(key===lastFit)return;
@@ -3900,6 +3923,9 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
     fitBar();
     vv.addEventListener('resize',fitBar);
     vv.addEventListener('scroll',fitBar);
+    /* 旋轉/視窗尺寸變才重測版面（放大觸發的 resize 重測也無害，見 measure） */
+    window.addEventListener('resize',function(){base=null;fitBar()});
+    window.addEventListener('orientationchange',function(){base=null;fitBar()});
     (function loop(){fitBar();requestAnimationFrame(loop)})();
   }
   sync();
