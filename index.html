@@ -1854,7 +1854,12 @@ SECTIONS.forEach(function(sec){
 /* ---- 縮放整頁 ---- */
 function fit(){
   var vw=window.innerWidth,vh=window.innerHeight;
-  var sc=Math.min(vw/720,vh/900)*0.998;
+  /* 桌機/筆電（>=1024px）：整頁明顯縮小——縮放上限 0.82、高度最多佔
+     視窗 86%，標題/格子/demo/文字等比例一起縮，上下左右留白、一屏看完。
+     手機（<1024px）維持原本撐滿算法不變。 */
+  var sc=vw>=1024
+    ? Math.min(vw/720,(vh/900)*0.86,0.82)
+    : Math.min(vw/720,vh/900)*0.998;
   stage.style.transform='scale('+sc+')';
 }
 window.addEventListener('resize',fit);fit();
@@ -3387,6 +3392,15 @@ if(stageEl&&window.MutationObserver){
 .d-btn.primary:active{transform:scale(.98)}
 .d-btn.ghost{background:#fff;border:2px solid #232323;color:#232323}
 @media(min-width:761px){#detailOverlay{padding:24px}#detailPanel{width:min(520px,calc(100vw - 48px));max-height:85dvh}}
+/* 筆電/桌機：解說彈窗跟著整頁框架一起縮小，不再佔大半螢幕 */
+@media(min-width:1024px){
+#detailPanel{width:min(460px,calc(100vw - 64px));max-width:460px;max-height:82dvh;border-radius:18px;padding:18px 20px 16px}
+.d-title{font-size:24px}.d-en{font-size:14.5px}.d-desc{font-size:13.5px}
+.d-sec{margin-top:13px}.d-sec p{font-size:14.5px;line-height:1.6}
+.d-promptbox{margin-top:14px;padding:12px 14px}#dPrompt{font-size:13.5px;line-height:1.65}
+.d-actions{margin-top:13px}.d-btn{min-height:42px;height:42px;font-size:14px}
+.d-close{width:36px;height:36px}
+}
 @media(max-width:520px){#detailPanel{padding:18px 16px 14px}.d-title{font-size:26px}.d-btn{min-width:130px}}
 </style>
 <div id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="dTitle">
