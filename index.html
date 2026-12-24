@@ -1844,6 +1844,7 @@ SECTIONS.forEach(function(sec){
       +'<div class="u-foot"><span class="u-dots">'+dots+'</span><span class="u-pageno">'+pageIdx+' / '+totalPages+'</span></div>';
     var secEl=document.createElement('section');
     secEl.className='page u-page u-pg'+pageIdx;
+    secEl.style.setProperty('--rows',Math.ceil(slice.length/3));
     secEl.innerHTML=html;
     stage.appendChild(secEl);
     slides.push(secEl);
@@ -1858,10 +1859,26 @@ function fit(){
   /* 筆電/桌機（>=1024px，含 Chromebook 14 吋）：寬版框架 1080x724（4 欄 x 3 列），
      整體顯示框架再減少 1/3——scale 乘 2/3，內容寬上限 1080→720px、
      高上限 724→約 483px，整頁在視窗置中一屏，頁碼圓點跟著內容。
-     手機（<1024px）維持原本 720x900 直版撐滿算法不變。 */
-  var sc=vw>=1024
-    ? Math.min(1,(vh*0.94)/724,(vw-48)/1080)*(2/3)
-    : Math.min(vw/720,vh/900)*0.998;
+     手機（<1024px）：寬度撐滿（scale=vw/720），舞台高度改依螢幕比例長高
+     （stageH=vh/scale，900~1620），標題靠上、格子列平均撐開、頁碼靠下，
+     上下不再留大空白；螢幕偏矮（橫向）時維持 720x900 整頁塞入。 */
+  var sc,stageH=900;
+  if(vw>=1024){
+    sc=Math.min(1,(vh*0.94)/724,(vw-48)/1080)*(2/3);
+    stage.style.height='';
+    document.documentElement.style.removeProperty('--stageH');
+  }else{
+    sc=(vw/720)*0.998;
+    stageH=vh/sc;
+    if(stageH<900){stageH=900;sc=(vh/900)*0.998}
+    if(stageH>1620){stageH=1620;sc=vh/1620}
+    stage.style.height=stageH+'px';
+    document.documentElement.style.setProperty('--stageH',stageH+'px');
+  }
+  /* 頁碼列避開手機底部欄（Muse tab bar）：--bottom-padding 是螢幕 px，
+     除以 scale 換成舞台 px，寫入 --footB 給手機版 CSS 用 */
+  var bp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-padding'))||0;
+  document.documentElement.style.setProperty('--footB',((bp+16)/sc)+'px');
   stageScale=sc;
   stage.style.transform='scale('+sc+')';
 }
@@ -3805,6 +3822,27 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .u-dots button.on{width:24px;background:var(--u-red)}
 .u-dots button::after{content:"";position:absolute;inset:-16px -5px}
 .u-dots button:focus-visible{outline:2px solid var(--u-red);outline-offset:3px}
+/* 手機直版上下平均填滿：舞台高度由 fit() 依螢幕比例設定（--stageH），
+   標題靠上、4 列格子平均撐開（列距＋示範卡長高）、頁碼靠下，不留大空白。
+   桌機（>=1024px）維持原本 1080x724 寬版，不受影響。 */
+@media(max-width:1023px){
+.page{height:100%}
+.u-page{flex-direction:column;padding:24px 36px calc(var(--footB,20px) + 42px)}
+.u-page.on,.u-page.drag-in{display:flex}
+.u-head{height:auto;flex:none}
+/* 依每頁實際列數（--rows：9 格=3 列、12 格=4 列、4 格=2 列）平均分配高度，
+   不足 4 列的頁面也不留整列空白 */
+.u-grid{flex:1;min-height:0;margin-top:16px;grid-template-rows:repeat(var(--rows,4),minmax(0,1fr));row-gap:16px}
+.u-cell{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.u-empty{height:auto;min-height:0}
+.u-page .demo{flex:none;height:clamp(108px,calc((var(--stageH,900px) - 300px)/var(--rows,4) - 120px),240px)}
+.u-meta{padding-top:6px}
+.u-namerow{height:24px}
+.u-zh{font-size:18.5px}
+.u-en{height:17px;line-height:17px;font-size:13px}
+.u-desc{height:34px;line-height:17px;font-size:13px}
+.u-foot{bottom:var(--footB,20px)}
+}
 </style>
 <script>
 (function(){
