@@ -1838,7 +1838,7 @@ SECTIONS.forEach(function(sec){
     var dots='';
     for(var d=1;d<=totalPages;d++)dots+='<button type="button" data-page="'+(d-1)+'" aria-label="跳到第 '+d+' 頁"'+(d===pageIdx?' class="on" aria-current="page"':'')+'></button>';
     var html='<div class="u-head"><h1 class="u-title">元件名詞<b>圖鑑</b><span class="u-title-en"> | UI Component Glossary</span></h1>'
-      +'<div class="u-sub">叫得出名字，AI 才做得準<span class="u-hint">　·　點一格看解說，複製 AI 指令　·　滾輪上下翻頁</span></div>'
+      +'<div class="u-sub">叫得出名字，AI 才做得準<span class="u-hint">　·　點一格看解說，複製 AI 指令　·　左右滑動翻頁</span></div>'
       +'<div class="u-sec"><span class="cap">'+sec.cap+'</span><span class="sname">'+sec.name+'</span><span class="smeta">· '+sec.items.length+' · '+(p+1)+'/'+pages+'</span></div></div>'
       +'<div class="u-grid">'+cells+'</div>'
       +'<div class="u-foot"><span class="u-dots">'+dots+'</span><span class="u-pageno">'+pageIdx+' / '+totalPages+'</span></div>';
@@ -1852,6 +1852,7 @@ SECTIONS.forEach(function(sec){
 });
 
 /* ---- 縮放整頁 ---- */
+var stageScale=1;
 function fit(){
   var vw=window.innerWidth,vh=window.innerHeight;
   /* 筆電/桌機（>=1024px，含 Chromebook 14 吋）：寬版框架 1080x724（4 欄 x 3 列），
@@ -1861,6 +1862,7 @@ function fit(){
   var sc=vw>=1024
     ? Math.min(1,(vh*0.94)/724,(vw-48)/1080)*(2/3)
     : Math.min(vw/720,vh/900)*0.998;
+  stageScale=sc;
   stage.style.transform='scale('+sc+')';
 }
 window.addEventListener('resize',fit);fit();
@@ -1872,9 +1874,8 @@ function go(i){
   slides.forEach(function(s,j){s.classList.toggle('on',j===cur);s.classList.toggle('prev',j<cur)});
   document.documentElement.style.setProperty('--pagebg',slideBg[cur]);
   document.body.style.background=slideBg[cur];
-  if(window.__syncPageNav)window.__syncPageNav();
 }
-/* 給底部 touch bar/圓點（body 尾端 script）用的橋接：cur/slides 在此閉包內 */
+/* 給頁碼圓點（body 尾端 script）用的橋接：cur/slides 在此閉包內 */
 window.__goPage=go;
 window.__pageState=function(){return{cur:cur,total:slides.length}};
 document.addEventListener('keydown',function(e){
@@ -1883,36 +1884,125 @@ document.addEventListener('keydown',function(e){
   if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')go(cur+1);
   if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp')go(cur-1);
 });
-/* 滑頁不限位置/範圍：整頁任何地方單指左右滑，只要有明確左右位移
-   （>8px 且橫向大於直向）放開就翻頁，不必滑到特定位置或距離。
-   放大到最大也一樣翻：不因放大禁用翻頁，單指滑動就翻；
-   只有雙指捏合本身不翻（捏合中/捏合後手指未全放開都不判定）。
-   位移乘上 visualViewport.scale 換回螢幕上實際滑的距離，
-   放再大判定門檻都一樣，不會變得難觸發。
-   touch bar 上的滑動由 bar 自己判定（避免重複翻兩頁），彈窗開啟時不翻。 */
-var tx=null,ty=null,pinching=false;
+/* 滑動翻頁（無 touch bar）：整頁任何地方單指按著左右滑，頁面就跟著
+   手指移動位置（相鄰頁同時從旁邊進來）；放開時位移超過門檻（或快速
+   甩動）就翻頁滑到底，未超過就回彈原位。第一頁往右、最後一頁往左
+   只有橡皮筋阻力、放開回彈。
+   放大時不翻：visualViewport.scale>1.05 時單指拖移交給瀏覽器平移
+   放大畫面（html.zoomed 切 touch-action，見尾端 style）；雙指捏合
+   本身也不翻，捏合中途取消拖曳回彈。彈窗開啟、表單控制項上不拖。 */
+var drag=null,pinching=false,dragAnimating=false;
+var reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function zoomScale(){return (window.visualViewport&&visualViewport.scale)||1}
+function syncZoomed(){
+  document.documentElement.classList.toggle('zoomed',zoomScale()>1.05);
+}
+if(window.visualViewport){
+  visualViewport.addEventListener('resize',syncZoomed);
+  visualViewport.addEventListener('scroll',syncZoomed);
+  syncZoomed();
+}
+function clearDragVisual(){
+  slides.forEach(function(s){
+    s.classList.remove('dragging','drag-in','settled');
+    s.style.transform='';s.style.transition='';s.style.willChange='';
+  });
+}
+function paintDrag(dx){
+  /* dx：螢幕 px。換成舞台座標（除以整頁縮放）才跟手指 1:1 */
+  var W=stage.offsetWidth,dir=dx<0?1:-1,nIdx=cur+dir;
+  var hasNeighbor=nIdx>=0&&nIdx<slides.length;
+  var eff=hasNeighbor?dx:dx*0.32; /* 邊界橡皮筋阻力 */
+  var dxStage=Math.max(-W,Math.min(W,eff/stageScale));
+  var curEl=slides[cur];
+  curEl.classList.add('dragging');
+  curEl.style.transition='none';curEl.style.willChange='transform';
+  curEl.style.transform='translate3d('+dxStage+'px,0,0)';
+  slides.forEach(function(s,j){
+    if(j===cur)return;
+    if(hasNeighbor&&j===nIdx){
+      s.classList.add('drag-in');
+      s.style.transition='none';s.style.willChange='transform';
+      s.style.transform='translate3d('+(dxStage+(dir>0?W:-W))+'px,0,0)';
+    }else if(s.classList.contains('drag-in')){
+      s.classList.remove('drag-in');s.style.transform='';s.style.transition='';
+    }
+  });
+  return{dir:dir,nIdx:nIdx,hasNeighbor:hasNeighbor};
+}
+function settleDrag(flip,info){
+  if(!info){clearDragVisual();return}
+  var W=stage.offsetWidth,curEl=slides[cur];
+  var neighbor=info.hasNeighbor?slides[info.nIdx]:null;
+  var dur=reduceMotion?0:320;
+  dragAnimating=true;
+  [curEl,neighbor].forEach(function(s){if(s)s.style.transition='transform '+dur+'ms cubic-bezier(.22,.9,.28,1)'});
+  /* 下一幀才套終點，transition 才跑得起來 */
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    curEl.style.transform='translate3d('+(flip?-info.dir*W:0)+'px,0,0)';
+    if(neighbor)neighbor.style.transform='translate3d('+(flip?0:info.dir*W)+'px,0,0)';
+  })});
+  setTimeout(function(){
+    if(flip&&neighbor){
+      neighbor.classList.add('settled'); /* 已滑到位，切頁不要再淡入閃一下 */
+      go(info.nIdx);
+    }
+    clearDragVisual();
+    dragAnimating=false;
+  },dur+30);
+}
+function cancelDrag(){
+  if(drag&&drag.locked==='h')settleDrag(false,drag.info);
+  drag=null;
+}
 document.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1||window.__detailOpen||
-     (e.target.closest&&e.target.closest('#pgNav,input,select,textarea,[contenteditable]'))){
-    tx=null;ty=null;if(e.touches.length>1)pinching=true;return}
-  tx=e.touches[0].clientX;ty=e.touches[0].clientY;
+  if(e.touches.length>1){pinching=true;cancelDrag();return}
+  if(pinching||dragAnimating||window.__detailOpen||zoomScale()>1.05)return;
+  if(e.target.closest&&e.target.closest(
+    'input,select,textarea,label,[contenteditable],[draggable="true"],.u-dots,#detailOverlay'))return;
+  var t=e.touches[0];
+  drag={id:t.identifier,x0:t.clientX,y0:t.clientY,lastX:t.clientX,
+    lastT:Date.now(),vx:0,locked:null,dx:0,info:null};
 },{passive:true});
 document.addEventListener('touchmove',function(e){
-  if(e.touches.length>1){tx=null;ty=null;pinching=true}
-},{passive:true});
-document.addEventListener('touchend',function(e){
-  if(pinching||window.__detailOpen||e.touches.length>0||tx===null){
-    tx=null;ty=null;
-    if(e.touches.length===0)pinching=false;
-    return;
+  if(e.touches.length>1){pinching=true;cancelDrag();return}
+  if(!drag)return;
+  var t=null;
+  for(var i=0;i<e.touches.length;i++)if(e.touches[i].identifier===drag.id)t=e.touches[i];
+  if(!t)return;
+  var dx=t.clientX-drag.x0,dy=t.clientY-drag.y0,now=Date.now();
+  if(!drag.locked){
+    if(Math.hypot(dx,dy)<10)return;
+    if(Math.abs(dx)<Math.abs(dy)){drag=null;return} /* 直向：交給平移/捲動，不翻 */
+    drag.locked='h';
   }
-  var s=(window.visualViewport&&visualViewport.scale)||1;
-  var dx=(e.changedTouches[0].clientX-tx)*s,dy=(e.changedTouches[0].clientY-ty)*s;tx=null;ty=null;
-  if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));
-},{passive:true});
-document.addEventListener('touchcancel',function(){tx=null;ty=null;pinching=false},{passive:true});
+  e.preventDefault(); /* 橫向拖曳由我們接管，頁面跟手指走 */
+  if(now>drag.lastT){
+    var inst=(t.clientX-drag.lastX)/(now-drag.lastT);
+    drag.vx=drag.vx*0.65+inst*0.35;
+  }
+  drag.lastX=t.clientX;drag.lastT=now;drag.dx=dx;
+  drag.info=paintDrag(dx);
+},{passive:false});
+function endDrag(e,cancelled){
+  if(e.touches.length===0)pinching=false;
+  if(!drag)return;
+  var d=drag;drag=null;
+  if(d.locked!=='h'||!d.info)return;
+  if(cancelled){settleDrag(false,d.info);return} /* 系統中斷觸控也要回彈清理 */
+  var dx=d.dx;
+  /* 放開前停住不動就不算甩動，速度歸零 */
+  var vx=(Date.now()-d.lastT>90)?0:d.vx;
+  var threshold=Math.min(110,Math.max(56,window.innerWidth*0.16));
+  var flip=d.info.hasNeighbor&&(
+    Math.abs(dx)>=threshold||
+    (Math.abs(dx)>=28&&Math.abs(vx)>=0.45&&(vx<0)===(dx<0)));
+  settleDrag(flip,d.info);
+}
+document.addEventListener('touchend',function(e){endDrag(e,false)},{passive:true});
+document.addEventListener('touchcancel',function(e){endDrag(e,true)},{passive:true});
 ['gesturestart','gesturechange'].forEach(function(ev){
-  document.addEventListener(ev,function(){tx=null;ty=null;pinching=true},{passive:true});
+  document.addEventListener(ev,function(){pinching=true;cancelDrag()},{passive:true});
 });
 /* 滑鼠拖曳/點一下都不翻頁（拖曳是選取文字）；翻頁靠觸控左右滑、方向鍵、滾輪 */
 var wheelAcc=0,wheelLockUntil=0,wheelReset=null;
@@ -3695,213 +3785,35 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 })();
 </script>
 <style>
-/* ===== 手機底部 touch bar（桌機不顯示）=====
-   fixed 在螢幕層（不在 #stage 縮放容器內），淡淺色膠囊貼底部：
-   點左右箭頭或在 bar 上左右滑翻頁。
-   螢幕放大（捏合）時用 visualViewport 即時補償（見下方 script）：
-   每幀同步 transform 貼齊「看得到的那塊畫面」最下方，寬高依 scale
-   反縮放保持原本大小，看起來完全不動；未放大時歸零、純 fixed。 */
-#pgNav{position:fixed;inset:0;z-index:90;pointer-events:none}
-.pg-bar{position:absolute;box-sizing:border-box;min-width:0;max-width:calc(100% - 24px);
-  left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));
-  bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  height:48px;border-radius:999px;display:flex;align-items:stretch;pointer-events:auto;
-  /* bar 本體：一開始稍微彩色的粉紫藍漸層緩慢流動
-     （淡粉→淡紫→淡藍，柔和不鮮豔），左右玻璃圓弧＋淡色三角 */
-  background:linear-gradient(100deg,rgba(253,232,243,.96) 0%,rgba(245,225,250,.95) 24%,rgba(237,233,255,.95) 48%,rgba(219,234,254,.95) 72%,rgba(253,232,243,.96) 100%);
-  background-size:220% 100%;background-position:0% 50%;
-  animation:pgBarFlow 9s ease-in-out infinite alternate;
-  border:1px solid rgba(216,199,232,.85);
-  box-shadow:0 6px 20px rgba(167,139,202,.22),inset 0 1px 0 rgba(255,255,255,.85);
-  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
-  /* 放大補償 transform 以左上角為原點、零 transition 零延遲即時貼齊 */
-  transform-origin:0 0;will-change:transform;transition:none;
-  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-/* 觸碰/拖曳時：從觸碰點擴散粉紫藍彩色漸層光暈，
-   寬幅衰減到透明；跟著手指位置走，放開淡回 */
-.pg-bar{overflow:hidden;--tx:50%;--touch-o:0}
-.pg-bar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
-  background:radial-gradient(circle at var(--tx) 50%,
-    rgba(249,168,212,.55),rgba(196,181,253,.45) 80px,
-    rgba(147,197,253,.35) 160px,rgba(165,243,252,.16) 230px,
-    transparent 300px);
-  opacity:var(--touch-o);transition:opacity .45s ease}
-.pg-bar>*{position:relative;z-index:1}
-.pg-btn{flex:0 0 92px;display:flex;align-items:center;justify-content:center;gap:1px;
-  font-size:14px;font-weight:800;color:#232323;border-radius:999px;padding:0;
-  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
-.pg-btn:focus-visible{outline:2px solid rgba(167,139,250,.9);outline-offset:-2px}
-.pg-btn:disabled{opacity:.3;filter:saturate(.35)}
-/* 左右兩端半透明圓弧三角箭頭（重新設計）：
-   玻璃感 D 形圓弧底——外弧與 touch bar 膠囊圓端同心（bar 高 48 半徑 24，
-   弧底半徑 18、左右各內縮 1px 對齊圓心，四周留白一致），內側邊微凹、
-   上下角圓潤；粉紫藍半透明玻璃漸層底＋白色細邊＋
-   內圈弧線高光＋柔影，內嵌淡色（粉紫藍）圓角 chevron 線條，
-   不要黑色，淡紫暈襯底襯得清。左右鏡像對稱，靜止不動；
-   按壓往翻頁方向輕推並微縮，第一頁左淡/最後頁右淡（disabled） */
-#pgPrev{justify-content:flex-start;padding-left:1px}
-#pgNext{justify-content:flex-end;padding-right:1px}
-.pg-arr{display:block;width:44px;height:44px;flex:none;pointer-events:none;
-  transition:transform .16s cubic-bezier(.34,1.4,.64,1)}
-.pg-arr svg{display:block;width:44px;height:44px;overflow:visible;
-  filter:drop-shadow(0 3px 6px rgba(167,139,202,.30))}
-#pgNext .pg-arr svg{transform:scaleX(-1)}
-.pg-arr .arr-base{stroke:rgba(255,255,255,.85);stroke-width:1.1}
-.pg-arr .arr-rim{fill:none;stroke:rgba(255,255,255,.9);stroke-width:1.3;stroke-linecap:round}
-.pg-arr .arr-shade{fill:none;stroke:rgba(147,124,196,.35);stroke-width:1.3;stroke-linecap:round}
-.pg-arr .arr-chev-halo{fill:none;stroke:rgba(196,181,253,.30);stroke-width:7.8;stroke-linecap:round;stroke-linejoin:round}
-.pg-arr .arr-chev{fill:none;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
-.pg-arr .arr-glint{fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.3;stroke-linecap:round}
-@media(hover:hover){.pg-btn:hover:not(:disabled) .pg-arr{transform:scale(1.05)}}
-#pgPrev:active:not(:disabled) .pg-arr{transform:translateX(-1.5px) scale(.92)}
-#pgNext:active:not(:disabled) .pg-arr{transform:translateX(1.5px) scale(.92)}
-.pg-gesture{flex:1;min-width:0;pointer-events:none}
-@media(max-width:360px){.pg-btn{flex-basis:80px}}
-/* 電腦網頁不用 touch bar（翻頁靠滾輪/方向鍵/圓點）；與版型斷點一致 */
-@media(min-width:1024px){#pgNav{display:none}}
-/* 手機整頁單指橫滑交給 JS 判定翻頁（放大到最大也翻），瀏覽器只接
-   直向平移與雙指捏合，不會把橫滑吃掉變成放大畫面平移而翻不了頁 */
-@media(max-width:1023px){html{touch-action:pan-y pinch-zoom}}
-/* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
-@media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
-@keyframes pgBarFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
-@media(prefers-reduced-motion:reduce){.pg-btn,.pg-arr{transition:none}.pg-bar{animation:none}}
+/* ===== 滑動翻頁（已移除 touch bar 與左右箭頭）=====
+   手機整頁單指橫滑交給 JS：頁面跟手指移動、放開判定翻頁/回彈，
+   所以瀏覽器只接直向平移與雙指捏合，橫滑不會被吃掉。
+   放大（捏合）後 html.zoomed 改回雙向平移：單指拖移是平移放大
+   畫面、不誤翻，縮回原大小自動恢復滑動翻頁。 */
+@media(max-width:1023px){
+  html,body,#viewport,#stage,.page{touch-action:pan-y pinch-zoom}
+  html.zoomed,html.zoomed body,html.zoomed #viewport,
+  html.zoomed #stage,html.zoomed .page{touch-action:pan-x pan-y pinch-zoom}
+}
+/* 拖曳中的目前頁與進場的相鄰頁：同底色，靠柔影看出接縫在移動 */
+.page.dragging,.page.drag-in{animation:none;box-shadow:0 0 36px rgba(35,35,35,.13)}
+.page.drag-in{display:block}
+.page.settled{animation:none}
+@media(prefers-reduced-motion:reduce){.page.dragging,.page.drag-in{box-shadow:none}}
 /* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
 .u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-dots button.on{width:24px;background:var(--u-red)}
 .u-dots button::after{content:"";position:absolute;inset:-16px -5px}
 .u-dots button:focus-visible{outline:2px solid var(--u-red);outline-offset:3px}
 </style>
-<nav id="pgNav" aria-label="翻頁">
-  <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassL" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fde7f3" stop-opacity=".72"/><stop offset=".48" stop-color="#ede9fe" stop-opacity=".58"/><stop offset="1" stop-color="#dbeafe" stop-opacity=".68"/></linearGradient><linearGradient id="arrChevL" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset=".52" stop-color="#c4b5fd"/><stop offset="1" stop-color="#93c5fd"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassL)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevL)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
-    <span class="pg-gesture" aria-hidden="true">
-    </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"><span class="pg-arr" aria-hidden="true"><svg viewBox="0 0 44 44"><defs><linearGradient id="arrGlassR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fde7f3" stop-opacity=".72"/><stop offset=".48" stop-color="#ede9fe" stop-opacity=".58"/><stop offset="1" stop-color="#dbeafe" stop-opacity=".68"/></linearGradient><linearGradient id="arrChevR" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#f9a8d4"/><stop offset=".52" stop-color="#c4b5fd"/><stop offset="1" stop-color="#93c5fd"/></linearGradient></defs><path class="arr-base" fill="url(#arrGlassR)" d="M34.5 4 L23 4 A18 18 0 1 0 23 40 L34.5 40 Q37.5 39.8 36.6 36.4 C34.4 29 34.4 15 36.6 7.6 Q37.5 4.2 34.5 4 Z"/><path class="arr-rim" d="M23 8 A14 14 0 1 0 23 36"/><path class="arr-shade" d="M12.3 31 A14 14 0 0 0 23 36"/><path class="arr-chev-halo" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-chev" stroke="url(#arrChevR)" d="M26.8 13.8 L16.4 22 L26.8 30.2"/><path class="arr-glint" d="M25.1 15.5 L19.3 20.1"/></svg></span></button>
-  </div>
-</nav>
 <script>
 (function(){
-  var bar=document.getElementById('pgBar');
-  var prev=document.getElementById('pgPrev'),next=document.getElementById('pgNext');
-  function state(){return window.__pageState?window.__pageState():{cur:0,total:1}}
-  /* 第一頁/最後頁把對應按鈕淡掉停用（bar 本身位置不動）；go() 每次切頁同步 */
-  function sync(){
-    var st=state();
-    prev.disabled=st.cur<=0;
-    next.disabled=st.cur>=st.total-1;
-  }
-  window.__syncPageNav=sync;
-  function turn(d){
-    if(window.__detailOpen||!window.__goPage)return;
-    window.__goPage(state().cur+d);
-  }
-  prev.addEventListener('click',function(){turn(-1)});
-  next.addEventListener('click',function(){turn(1)});
-  /* 在 bar 上左右滑翻頁：不限位置/範圍，只要有明確左右位移
-     （>8px 且橫向大於直向）就判定，左滑下一頁、右滑上一頁；
-     放大到最大也一樣翻（位移乘 scale 換回螢幕實際距離，門檻不變），
-     只有雙指捏合本身不算滑頁。滑完吃掉隨後的 click，避免多翻一頁。 */
-  var pointers={},sx=null,sy=null,suppressUntil=0;
-  bar.addEventListener('pointerdown',function(e){
-    pointers[e.pointerId]=1;
-    if(Object.keys(pointers).length===1){sx=e.clientX;sy=e.clientY}else{sx=null;sy=null}
-  },{passive:true});
-  function endPointer(e,cancelled){
-    delete pointers[e.pointerId];
-    if(cancelled||sx===null)return;
-    var s=(window.visualViewport&&visualViewport.scale)||1;
-    var dx=(e.clientX-sx)*s,dy=(e.clientY-sy)*s;sx=null;sy=null;
-    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){
-      suppressUntil=Date.now()+450;
-      turn(dx<0?1:-1);
-    }
-  }
-  bar.addEventListener('pointerup',function(e){endPointer(e,false)},{passive:true});
-  bar.addEventListener('pointercancel',function(e){endPointer(e,true)},{passive:true});
-  /* 觸碰變色：按下從觸碰點擴散粉紫藍彩色漸層光暈、滑動跟著手指，放開淡回 */
-  var touching=false;
-  function paintTouch(e){
-    var r=bar.getBoundingClientRect();
-    if(!r.width)return;
-    var f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
-    bar.style.setProperty('--tx',(f*100)+'%');
-  }
-  bar.addEventListener('pointerdown',function(e){
-    touching=true;paintTouch(e);bar.style.setProperty('--touch-o','1');
-  },{passive:true});
-  bar.addEventListener('pointermove',function(e){
-    if(touching)paintTouch(e);
-  },{passive:true});
-  function endTouch(){
-    if(Object.keys(pointers).length===0){touching=false;bar.style.setProperty('--touch-o','0')}
-  }
-  bar.addEventListener('pointerup',endTouch,{passive:true});
-  bar.addEventListener('pointercancel',endTouch,{passive:true});
-  bar.addEventListener('click',function(e){
-    if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation()}
-  },true);
-  /* 頁碼圓點點按跳頁 */
+  /* 頁碼圓點點按跳頁（翻頁主要靠整頁左右滑動） */
   document.addEventListener('click',function(e){
     if(window.__detailOpen||!e.target.closest||!window.__goPage)return;
     var dot=e.target.closest('.u-dots button[data-page]');
     if(dot)window.__goPage(parseInt(dot.getAttribute('data-page'),10));
   });
-  /* 螢幕放大時 bar 一樣固定在「手機看得到的畫面」最下方不動：
-     position:fixed 是貼 layout viewport，捏合放大後可見的 visual
-     viewport 只是其中一塊，bar 會被推出可見範圍。所以每幀 rAF
-     讀 visualViewport 的 offset/scale，同步 transform 把 bar 貼齊
-     可見畫面底部：位移到 vv 左下角（邊距除以 scale 保持原本距離）、
-     整體 scale(1/s) 反縮放，讓寬高在放大後看起來跟未放大一模一樣。
-     零 transition、只在數值真的變了才寫入，看起來完全不動；
-     未放大（scale≈1）歸零，回到純 fixed 貼底部。 */
-  var vv=window.visualViewport,nav=document.getElementById('pgNav'),
-      base=null,lastFit='',mq=window.matchMedia('(min-width:1024px)');
-  function measure(){
-    /* 版面尺寸一律用 layout viewport（#pgNav fixed inset:0 的寬高、
-       offset* 未套 transform 的版面位置），絕不用 innerWidth/Height：
-       iOS Safari 捏合放大時 inner* 會跟著 visual viewport 縮小，
-       拿它算底邊距會算出負值、把 bar 推到可見畫面外（實測不跟隨的元兇）。
-       layout 尺寸放大時不變，任何時候重測都正確。 */
-    base={l:bar.offsetLeft,t:bar.offsetTop,w:bar.offsetWidth,h:bar.offsetHeight,
-      lw:nav.offsetWidth,lh:nav.offsetHeight};
-    base.rm=base.lw-base.l-base.w; /* 右邊距 */
-    base.bm=base.lh-base.t-base.h; /* 底邊距 */
-  }
-  function fitBar(){
-    if(!vv||mq.matches)return; /* 桌機不顯示 */
-    if(!base){measure();if(!base.w)return}
-    var s=vv.scale||1;
-    /* 可見畫面完整蓋住版面（未放大、工具列未遮）才歸零純 fixed；
-       放大或工具列遮住底部時都要補償貼齊可見底部 */
-    if(s<=1.001&&Math.abs(vv.offsetLeft)<0.5&&Math.abs(vv.offsetTop)<0.5&&
-       vv.width>=base.lw-1&&vv.height>=base.lh-1){
-      if(lastFit){bar.style.transform='';lastFit=''}
-      return;
-    }
-    /* vv.offset/width/height 都是 layout px。目標：bar 在螢幕上的
-       左右/底邊距與未放大時相同（邊距除以 s 換回 layout px），
-       寬 = 可見寬 - 兩側邊距，絕不超出可見畫面；高 1/s 反縮放。
-       transform-origin 左上角，translate = 目標左上 - 版面左上。 */
-    var targetW=Math.max(0,vv.width-(base.l+base.rm)/s);
-    var sx=targetW/base.w,sy=1/s;
-    var tx=vv.offsetLeft+base.l/s-base.l;
-    var ty=vv.offsetTop+vv.height-base.bm/s-base.h*sy-base.t;
-    var key=tx.toFixed(2)+','+ty.toFixed(2)+','+sx.toFixed(5)+','+sy.toFixed(5);
-    if(key===lastFit)return;
-    lastFit=key;
-    bar.style.transform='translate3d('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px,0) scale('+sx.toFixed(5)+','+sy.toFixed(5)+')';
-  }
-  if(vv){
-    fitBar();
-    vv.addEventListener('resize',fitBar);
-    vv.addEventListener('scroll',fitBar);
-    /* 旋轉/視窗尺寸變才重測版面（放大觸發的 resize 重測也無害，見 measure） */
-    window.addEventListener('resize',function(){base=null;fitBar()});
-    window.addEventListener('orientationchange',function(){base=null;fitBar()});
-    (function loop(){fitBar();requestAnimationFrame(loop)})();
-  }
-  sync();
 })();
 </script>
 </body>
