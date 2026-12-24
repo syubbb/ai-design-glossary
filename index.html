@@ -1905,9 +1905,10 @@ document.addEventListener('wheel',function(e){
   e.preventDefault();
   var now=Date.now();if(now<wheelLockUntil)return;
   var d=e.deltaY;if(e.deltaMode===1)d*=33;else if(e.deltaMode===2)d*=400;
+  if(wheelAcc&&((d>0)!==(wheelAcc>0)))wheelAcc=0;
   wheelAcc+=d;
-  clearTimeout(wheelReset);wheelReset=setTimeout(function(){wheelAcc=0},180);
-  if(Math.abs(wheelAcc)>=50){go(cur+(wheelAcc>0?1:-1));wheelAcc=0;wheelLockUntil=now+750;}
+  clearTimeout(wheelReset);wheelReset=setTimeout(function(){wheelAcc=0},120);
+  if(Math.abs(wheelAcc)>=28){go(cur+(wheelAcc>0?1:-1));wheelAcc=0;wheelLockUntil=now+340;}
 },{passive:false});
 go(0);
 
@@ -3364,14 +3365,14 @@ if(stageEl&&window.MutationObserver){
 @media(hover:hover){.u-cell:hover .demo{box-shadow:0 0 0 2px #232323}}
 #detailOverlay{position:fixed;inset:0;z-index:200;background:rgba(28,26,22,.55);display:none;align-items:center;justify-content:center;padding:14px}
 #detailOverlay.open{display:flex}
-#detailPanel{background:#fffdf8;color:#232323;width:min(560px,100%);max-height:calc(100dvh - 28px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow-y:auto;border-radius:20px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:detailIn .25s cubic-bezier(.2,1.25,.4,1);-webkit-overflow-scrolling:touch}
+#detailPanel{background:#fffdf8;color:#232323;width:min(520px,100%);max-width:520px;max-height:min(85dvh,calc(100dvh - 28px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))));overflow-y:auto;border-radius:20px;padding:20px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:detailIn .25s cubic-bezier(.2,1.25,.4,1);-webkit-overflow-scrolling:touch}
 @keyframes detailIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#detailPanel{animation:none}}
 .d-top{display:flex;align-items:flex-start;gap:10px}
 .d-cat{font-size:12px;font-weight:900;letter-spacing:.08em;color:#fff;background:var(--dacc,#232323);border-radius:999px;padding:4px 11px;white-space:nowrap;margin-top:5px}
 .d-close{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;background:#f0ead9;font-size:18px;font-weight:900;line-height:1;color:#232323}
 .d-close:hover{background:#e6dec8}
-.d-title{margin:8px 0 0;font-size:30px;font-weight:900;line-height:1.15}
+.d-title{margin:8px 0 0;font-size:27px;font-weight:900;line-height:1.15}
 .d-en{font-size:16px;font-weight:800;color:var(--dacc,#232323);margin-top:2px}
 .d-desc{color:#6f6a61;font-size:14.5px;font-weight:600;margin-top:6px;line-height:1.55}
 .d-sec{margin-top:16px}
@@ -3381,10 +3382,11 @@ if(stageEl&&window.MutationObserver){
 .d-promptbox h3{margin:0 0 6px;font-size:13px;font-weight:900;letter-spacing:.1em;color:#a39a86}
 #dPrompt{margin:0;font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;font-family:inherit}
 .d-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-.d-btn{flex:1;min-width:150px;min-height:50px;border-radius:999px;font-size:15.5px;font-weight:900;padding:12px 18px}
+.d-btn{flex:1;min-width:150px;min-height:44px;height:44px;border-radius:999px;font-size:15px;font-weight:900;padding:10px 18px}
 .d-btn.primary{background:#232323;color:#fff}
 .d-btn.primary:active{transform:scale(.98)}
 .d-btn.ghost{background:#fff;border:2px solid #232323;color:#232323}
+@media(min-width:761px){#detailOverlay{padding:24px}#detailPanel{width:min(520px,calc(100vw - 48px));max-height:85dvh}}
 @media(max-width:520px){#detailPanel{padding:18px 16px 14px}.d-title{font-size:26px}.d-btn{min-width:130px}}
 </style>
 <div id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="dTitle">
