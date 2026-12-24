@@ -1854,11 +1854,12 @@ SECTIONS.forEach(function(sec){
 /* ---- 縮放整頁 ---- */
 function fit(){
   var vw=window.innerWidth,vh=window.innerHeight;
-  /* 桌機/筆電（>=1024px）：整頁明顯縮小——縮放上限 0.82、高度最多佔
-     視窗 86%，標題/格子/demo/文字等比例一起縮，上下左右留白、一屏看完。
-     手機（<1024px）維持原本撐滿算法不變。 */
+  /* 筆電/桌機（>=1024px）：寬版框架 1080x724（4 欄 x 3 列），等比縮放——
+     內容寬上限 1080px、高度最多佔視窗 94% 不溢出，整頁在視窗垂直置中，
+     頁碼圓點在格子正下方跟著內容，不沉到螢幕底。
+     手機（<1024px）維持原本 720x900 直版撐滿算法不變。 */
   var sc=vw>=1024
-    ? Math.min(vw/720,(vh/900)*0.86,0.82)
+    ? Math.min(1,(vh*0.94)/724,(vw-48)/1080)
     : Math.min(vw/720,vh/900)*0.998;
   stage.style.transform='scale('+sc+')';
 }
@@ -3402,6 +3403,28 @@ if(stageEl&&window.MutationObserver){
 .d-close{width:36px;height:36px}
 }
 @media(max-width:520px){#detailPanel{padding:18px 16px 14px}.d-title{font-size:26px}.d-btn{min-width:130px}}
+/* 筆電/桌機寬版框架：舞台改 1080x724、格子 4 欄 x 3 列（每頁仍 12 格），
+   整頁由 #viewport flex 垂直置中，頁碼列在格子正下方。手機直版不變。 */
+@media(min-width:1024px){
+#stage{width:1080px;height:724px}
+.page{width:1080px;height:724px}
+.u-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,182px)}
+}
+/* 解說彈窗再縮小約一半（桌機手機都縮）：寬上限 300px，字級/按鈕同步縮，內容可捲 */
+#detailPanel{width:min(300px,calc(100vw - 40px));max-width:300px;max-height:min(80dvh,calc(100dvh - 40px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))));border-radius:16px;padding:14px 16px 12px}
+.d-cat{font-size:11px;padding:3px 9px;margin-top:3px}
+.d-close{width:32px;height:32px;font-size:15px}
+.d-title{font-size:20px;margin-top:6px}
+.d-en{font-size:13px}
+.d-desc{font-size:12.5px;margin-top:4px;line-height:1.5}
+.d-sec{margin-top:11px}
+.d-sec h3{font-size:11px;margin-bottom:2px}
+.d-sec p{font-size:13px;line-height:1.55}
+.d-promptbox{margin-top:12px;padding:10px 12px;border-radius:11px}
+.d-promptbox h3{font-size:11px;margin-bottom:4px}
+#dPrompt{font-size:12.5px;line-height:1.6}
+.d-actions{margin-top:11px;gap:8px}
+.d-btn{min-width:108px;min-height:38px;height:38px;font-size:13px;padding:8px 10px}
 </style>
 <div id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <div id="detailPanel">
