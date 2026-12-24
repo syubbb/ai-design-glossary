@@ -1836,7 +1836,7 @@ SECTIONS.forEach(function(sec){
     }).join('');
     for(var e=slice.length;e<12;e++)cells+='<div class="u-empty" aria-hidden="true"></div>';
     var dots='';
-    for(var d=1;d<=totalPages;d++)dots+='<i'+(d===pageIdx?' class="on"':'')+'></i>';
+    for(var d=1;d<=totalPages;d++)dots+='<button type="button" data-page="'+(d-1)+'" aria-label="跳到第 '+d+' 頁"'+(d===pageIdx?' class="on" aria-current="page"':'')+'></button>';
     var html='<div class="u-head"><h1 class="u-title">元件名詞<b>圖鑑</b><span class="u-title-en"> | UI Component Glossary</span></h1>'
       +'<div class="u-sub">叫得出名字，AI 才做得準<span class="u-hint">　·　點一格看解說，複製 AI 指令　·　滾輪上下翻頁</span></div>'
       +'<div class="u-sec"><span class="cap">'+sec.cap+'</span><span class="sname">'+sec.name+'</span><span class="smeta">· '+sec.items.length+' · '+(p+1)+'/'+pages+'</span></div></div>'
@@ -1872,7 +1872,11 @@ function go(i){
   slides.forEach(function(s,j){s.classList.toggle('on',j===cur);s.classList.toggle('prev',j<cur)});
   document.documentElement.style.setProperty('--pagebg',slideBg[cur]);
   document.body.style.background=slideBg[cur];
+  if(window.__syncPageNav)window.__syncPageNav();
 }
+/* 給邊緣箭頭/圓點（body 尾端 script）用的橋接：cur/slides 在此閉包內 */
+window.__goPage=go;
+window.__pageState=function(){return{cur:cur,total:slides.length}};
 document.addEventListener('keydown',function(e){
   if(window.__detailOpen)return;
   if(e.target.matches('input,textarea,select,[contenteditable]'))return;
@@ -3681,6 +3685,82 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
     openDetail(cell,idx);
   });
 });
+})();
+</script>
+<style>
+/* ===== 邊緣翻頁箭頭：fixed 在螢幕層（不在 #stage 縮放容器內），
+   半透明小膠囊貼左右邊中下，不遮內容；放大（pinch zoom）時由
+   visualViewport 反向補償，維持原大小、貼在螢幕邊可點 ===== */
+#pgNav{position:fixed;inset:0;z-index:90;pointer-events:none;transform-origin:0 0}
+.pg-arrow{position:absolute;top:62%;width:30px;height:48px;margin-top:-24px;border-radius:999px;
+  background:rgba(35,35,35,.27);color:#fff;font-size:25px;font-weight:700;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding:0 0 3px;pointer-events:auto;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;visibility:visible;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  transition:opacity .25s ease,background .15s ease,transform .12s ease,visibility 0s}
+.pg-prev{left:calc(4px + env(safe-area-inset-left,0px))}
+.pg-next{right:calc(4px + env(safe-area-inset-right,0px))}
+.pg-arrow:hover{background:rgba(35,35,35,.46)}
+.pg-arrow:active{background:rgba(35,35,35,.56);transform:scale(.93)}
+.pg-arrow:focus-visible{outline:2px solid #ef3b47;outline-offset:2px}
+.pg-arrow:disabled{color:#fff}
+.pg-arrow.pg-hide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
+@media(prefers-reduced-motion:reduce){.pg-arrow{transition:opacity .01s}}
+/* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
+.u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.u-dots button.on{width:24px;background:var(--u-red)}
+.u-dots button::after{content:"";position:absolute;inset:-16px -5px}
+.u-dots button:focus-visible{outline:2px solid var(--u-red);outline-offset:3px}
+</style>
+<nav id="pgNav" aria-label="翻頁">
+  <button type="button" id="pgPrev" class="pg-arrow pg-prev" aria-label="上一頁">‹</button>
+  <button type="button" id="pgNext" class="pg-arrow pg-next" aria-label="下一頁">›</button>
+</nav>
+<script>
+(function(){
+  var nav=document.getElementById('pgNav');
+  var prev=document.getElementById('pgPrev'),next=document.getElementById('pgNext');
+  /* 第一頁隱藏左箭頭、最後頁隱藏右箭頭；go() 每次切頁都會呼叫同步 */
+  function state(){return window.__pageState?window.__pageState():{cur:0,total:1}}
+  function sync(){
+    var st=state(),first=st.cur<=0,last=st.cur>=st.total-1;
+    prev.classList.toggle('pg-hide',first);
+    next.classList.toggle('pg-hide',last);
+    prev.disabled=first;next.disabled=last;
+    prev.setAttribute('aria-hidden',first?'true':'false');
+    next.setAttribute('aria-hidden',last?'true':'false');
+  }
+  window.__syncPageNav=sync;
+  prev.addEventListener('click',function(){if(!window.__detailOpen&&window.__goPage)window.__goPage(state().cur-1)});
+  next.addEventListener('click',function(){if(!window.__detailOpen&&window.__goPage)window.__goPage(state().cur+1)});
+  /* 頁碼圓點點按跳頁 */
+  document.addEventListener('click',function(e){
+    if(window.__detailOpen||!e.target.closest||!window.__goPage)return;
+    var dot=e.target.closest('.u-dots button[data-page]');
+    if(dot)window.__goPage(parseInt(dot.getAttribute('data-page'),10));
+  });
+  /* 放大補償：fixed 元素本來跟著 layout viewport 被放大/移出畫面；
+     用 visualViewport 的 offset/scale 反向 transform，讓箭頭永遠
+     貼在「看得到的螢幕」左右邊、維持原大小，放大平移中也點得到 */
+  var vv=window.visualViewport,queued=false;
+  function place(){
+    queued=false;
+    if(!vv){nav.style.transform='';return}
+    var s=vv.scale||1;
+    nav.style.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')';
+  }
+  function queuePlace(){
+    if(queued)return;queued=true;
+    if(window.requestAnimationFrame)requestAnimationFrame(place);else place();
+  }
+  if(vv){
+    vv.addEventListener('resize',queuePlace);
+    vv.addEventListener('scroll',queuePlace);
+  }
+  window.addEventListener('resize',queuePlace);
+  window.addEventListener('orientationchange',queuePlace);
+  sync();place();
 })();
 </script>
 </body>
