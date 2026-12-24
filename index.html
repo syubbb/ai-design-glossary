@@ -1885,27 +1885,29 @@ document.addEventListener('keydown',function(e){
 });
 /* 滑頁不限位置/範圍：整頁任何地方單指左右滑，只要有明確左右位移
    （>8px 且橫向大於直向）放開就翻頁，不必滑到特定位置或距離。
-   只認單指、未放大的滑動：雙指捏合/放大中（或放大後單指拖移看細節）
-   一律不切頁，回到原大小（scale≈1）才恢復滑頁。
+   放大到最大也一樣翻：不因放大禁用翻頁，單指滑動就翻；
+   只有雙指捏合本身不翻（捏合中/捏合後手指未全放開都不判定）。
+   位移乘上 visualViewport.scale 換回螢幕上實際滑的距離，
+   放再大判定門檻都一樣，不會變得難觸發。
    touch bar 上的滑動由 bar 自己判定（避免重複翻兩頁），彈窗開啟時不翻。 */
 var tx=null,ty=null,pinching=false;
-function zoomed(){return !!(window.visualViewport&&visualViewport.scale>1.02)}
 document.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1||zoomed()||window.__detailOpen||
+  if(e.touches.length!==1||window.__detailOpen||
      (e.target.closest&&e.target.closest('#pgNav,input,select,textarea,[contenteditable]'))){
-    tx=null;ty=null;pinching=e.touches.length>1||zoomed();return}
+    tx=null;ty=null;if(e.touches.length>1)pinching=true;return}
   tx=e.touches[0].clientX;ty=e.touches[0].clientY;
 },{passive:true});
 document.addEventListener('touchmove',function(e){
-  if(e.touches.length>1||zoomed()){tx=null;ty=null;pinching=true}
+  if(e.touches.length>1){tx=null;ty=null;pinching=true}
 },{passive:true});
 document.addEventListener('touchend',function(e){
-  if(pinching||zoomed()||window.__detailOpen||e.touches.length>0||tx===null){
+  if(pinching||window.__detailOpen||e.touches.length>0||tx===null){
     tx=null;ty=null;
     if(e.touches.length===0)pinching=false;
     return;
   }
-  var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;ty=null;
+  var s=(window.visualViewport&&visualViewport.scale)||1;
+  var dx=(e.changedTouches[0].clientX-tx)*s,dy=(e.changedTouches[0].clientY-ty)*s;tx=null;ty=null;
   if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));
 },{passive:true});
 document.addEventListener('touchcancel',function(){tx=null;ty=null;pinching=false},{passive:true});
@@ -3696,8 +3698,9 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 /* ===== 手機底部 touch bar（桌機不顯示）=====
    fixed 在螢幕層（不在 #stage 縮放容器內），淡淺色膠囊貼底部：
    左右滑手勢提示動畫，點左右或在 bar 上左右滑翻頁。
-   純 position:fixed 固定不動：不做任何跟隨/補償 transform，
-   放大時就跟著瀏覽器走，bar 自己絕不亂動。 */
+   螢幕放大（捏合）時用 visualViewport 即時補償（見下方 script）：
+   每幀同步 transform 貼齊「看得到的那塊畫面」最下方，寬高依 scale
+   反縮放保持原本大小，看起來完全不動；未放大時歸零、純 fixed。 */
 #pgNav{position:fixed;inset:0;z-index:90;pointer-events:none}
 .pg-bar{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));
   bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -3707,6 +3710,8 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   border:1px solid rgba(255,255,255,.65);
   box-shadow:0 6px 20px rgba(150,110,140,.22),inset 0 1px 0 rgba(255,255,255,.7);
   backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  /* 放大補償 transform 以左上角為原點、零 transition 零延遲即時貼齊 */
+  transform-origin:0 0;will-change:transform;transition:none;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 @keyframes pgBarFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
 /* 手指觸碰/滑動時：從觸碰點開始變色擴散，顏色跟著手指位置走（左粉→右藍），放開淡回 */
@@ -3752,6 +3757,9 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 @media(max-width:360px){.pg-btn{flex-basis:80px}}
 /* 電腦網頁不用 touch bar（翻頁靠滾輪/方向鍵/圓點）；與版型斷點一致 */
 @media(min-width:1024px){#pgNav{display:none}}
+/* 手機整頁單指橫滑交給 JS 判定翻頁（放大到最大也翻），瀏覽器只接
+   直向平移與雙指捏合，不會把橫滑吃掉變成放大畫面平移而翻不了頁 */
+@media(max-width:1023px){html{touch-action:pan-y pinch-zoom}}
 /* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
 @media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
 @media(prefers-reduced-motion:reduce){.pg-bar,.pg-hand,.pg-tail,.pg-touch{animation:none}.pg-tail{display:none}.pg-btn{transition:none}}
@@ -3790,7 +3798,8 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   next.addEventListener('click',function(){turn(1)});
   /* 在 bar 上左右滑翻頁：不限位置/範圍，只要有明確左右位移
      （>8px 且橫向大於直向）就判定，左滑下一頁、右滑上一頁；
-     滑完吃掉隨後的 click，避免落在按鈕上又多翻一頁。雙指（捏合放大）不算滑頁。 */
+     放大到最大也一樣翻（位移乘 scale 換回螢幕實際距離，門檻不變），
+     只有雙指捏合本身不算滑頁。滑完吃掉隨後的 click，避免多翻一頁。 */
   var pointers={},sx=null,sy=null,suppressUntil=0;
   bar.addEventListener('pointerdown',function(e){
     pointers[e.pointerId]=1;
@@ -3799,7 +3808,8 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   function endPointer(e,cancelled){
     delete pointers[e.pointerId];
     if(cancelled||sx===null)return;
-    var dx=e.clientX-sx,dy=e.clientY-sy;sx=null;sy=null;
+    var s=(window.visualViewport&&visualViewport.scale)||1;
+    var dx=(e.clientX-sx)*s,dy=(e.clientY-sy)*s;sx=null;sy=null;
     if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){
       suppressUntil=Date.now()+450;
       turn(dx<0?1:-1);
@@ -3836,7 +3846,42 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
     var dot=e.target.closest('.u-dots button[data-page]');
     if(dot)window.__goPage(parseInt(dot.getAttribute('data-page'),10));
   });
-  /* bar 純 position:fixed 固定在底部，不做任何跟隨/補償，絕不自己亂動 */
+  /* 螢幕放大時 bar 一樣固定在「手機看得到的畫面」最下方不動：
+     position:fixed 是貼 layout viewport，捏合放大後可見的 visual
+     viewport 只是其中一塊，bar 會被推出可見範圍。所以每幀 rAF
+     讀 visualViewport 的 offset/scale，同步 transform 把 bar 貼齊
+     可見畫面底部：位移到 vv 左下角（邊距除以 scale 保持原本距離）、
+     整體 scale(1/s) 反縮放，讓寬高在放大後看起來跟未放大一模一樣。
+     零 transition、只在數值真的變了才寫入，看起來完全不動；
+     未放大（scale≈1）歸零，回到純 fixed 貼底部。 */
+  var vv=window.visualViewport,base=null,lastFit='';
+  function measure(){
+    /* offset* 是未套 transform 的版面位置（含 safe-area 邊距） */
+    base={l:bar.offsetLeft,t:bar.offsetTop,w:bar.offsetWidth,h:bar.offsetHeight,
+      iw:window.innerWidth,ih:window.innerHeight};
+    base.bm=base.ih-base.t-base.h; /* 底邊距 */
+  }
+  function fitBar(){
+    if(!vv||!bar.offsetWidth)return;
+    if(!base||base.iw!==window.innerWidth||base.ih!==window.innerHeight)measure();
+    var s=vv.scale||1;
+    if(s<=1.001&&Math.abs(vv.offsetLeft)<0.5&&Math.abs(vv.offsetTop)<0.5){
+      if(lastFit){bar.style.transform='';lastFit=''}
+      return;
+    }
+    var tx=vv.offsetLeft+base.l/s-base.l;
+    var ty=vv.offsetTop+vv.height-base.bm/s-base.h/s-base.t;
+    var key=tx.toFixed(2)+','+ty.toFixed(2)+','+s.toFixed(4);
+    if(key===lastFit)return;
+    lastFit=key;
+    bar.style.transform='translate3d('+tx.toFixed(2)+'px,'+ty.toFixed(2)+'px,0) scale('+(1/s).toFixed(5)+')';
+  }
+  if(vv){
+    fitBar();
+    vv.addEventListener('resize',fitBar);
+    vv.addEventListener('scroll',fitBar);
+    (function loop(){fitBar();requestAnimationFrame(loop)})();
+  }
   sync();
 })();
 </script>
