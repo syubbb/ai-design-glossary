@@ -3706,9 +3706,12 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));
   bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   height:48px;border-radius:999px;display:flex;align-items:stretch;pointer-events:auto;
-  background:linear-gradient(100deg,rgba(255,205,227,.94) 0%,rgba(228,208,255,.94) 48%,rgba(190,225,255,.94) 100%);
+  /* bar 本體：淡鵝黃色漸層緩慢流動（與拖曳光暈同色系，箭頭淡色不變） */
+  background:linear-gradient(100deg,rgba(255,253,240,.96) 0%,rgba(255,247,196,.95) 28%,rgba(255,238,158,.94) 50%,rgba(255,247,196,.95) 72%,rgba(255,253,240,.96) 100%);
+  background-size:220% 100%;background-position:0% 50%;
+  animation:pgBarFlow 9s ease-in-out infinite alternate;
   border:1px solid rgba(255,255,255,.75);
-  box-shadow:0 6px 20px rgba(150,130,200,.28),inset 0 1px 0 rgba(255,255,255,.85);
+  box-shadow:0 6px 20px rgba(190,160,70,.24),inset 0 1px 0 rgba(255,255,255,.85);
   backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
   /* 放大補償 transform 以左上角為原點、零 transition 零延遲即時貼齊 */
   transform-origin:0 0;will-change:transform;transition:none;
@@ -3760,7 +3763,8 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 @media(max-width:1023px){html{touch-action:pan-y pinch-zoom}}
 /* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
 @media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
-@media(prefers-reduced-motion:reduce){.pg-btn,.pg-arr{transition:none}}
+@keyframes pgBarFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){.pg-btn,.pg-arr{transition:none}.pg-bar{animation:none}}
 /* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
 .u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-dots button.on{width:24px;background:var(--u-red)}
