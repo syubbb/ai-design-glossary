@@ -1883,29 +1883,34 @@ document.addEventListener('keydown',function(e){
   if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown')go(cur+1);
   if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp')go(cur-1);
 });
-/* 滑頁只認單指、未放大的滑動：雙指捏合/放大中（或放大後單指拖移看細節）
-   一律不切頁，回到原大小（scale≈1）才恢復滑頁 */
+/* 滑頁不限位置/範圍：整頁任何地方單指左右滑，只要有明確左右位移
+   （>8px 且橫向大於直向）放開就翻頁，不必滑到特定位置或距離。
+   只認單指、未放大的滑動：雙指捏合/放大中（或放大後單指拖移看細節）
+   一律不切頁，回到原大小（scale≈1）才恢復滑頁。
+   touch bar 上的滑動由 bar 自己判定（避免重複翻兩頁），彈窗開啟時不翻。 */
 var tx=null,ty=null,pinching=false;
 function zoomed(){return !!(window.visualViewport&&visualViewport.scale>1.02)}
-stage.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1||zoomed()){tx=null;ty=null;pinching=true;return}
+document.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1||zoomed()||window.__detailOpen||
+     (e.target.closest&&e.target.closest('#pgNav,input,select,textarea,[contenteditable]'))){
+    tx=null;ty=null;pinching=e.touches.length>1||zoomed();return}
   tx=e.touches[0].clientX;ty=e.touches[0].clientY;
 },{passive:true});
-stage.addEventListener('touchmove',function(e){
+document.addEventListener('touchmove',function(e){
   if(e.touches.length>1||zoomed()){tx=null;ty=null;pinching=true}
 },{passive:true});
-stage.addEventListener('touchend',function(e){
-  if(pinching||zoomed()||e.touches.length>0||tx===null){
+document.addEventListener('touchend',function(e){
+  if(pinching||zoomed()||window.__detailOpen||e.touches.length>0||tx===null){
     tx=null;ty=null;
     if(e.touches.length===0)pinching=false;
     return;
   }
   var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;ty=null;
-  if(Math.abs(dx)>64&&Math.abs(dy)<56&&!e.target.closest('input,select,textarea,[contenteditable]'))go(cur+(dx<0?1:-1));
+  if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))go(cur+(dx<0?1:-1));
 },{passive:true});
-stage.addEventListener('touchcancel',function(){tx=null;ty=null;pinching=false},{passive:true});
+document.addEventListener('touchcancel',function(){tx=null;ty=null;pinching=false},{passive:true});
 ['gesturestart','gesturechange'].forEach(function(ev){
-  stage.addEventListener(ev,function(){tx=null;ty=null;pinching=true},{passive:true});
+  document.addEventListener(ev,function(){tx=null;ty=null;pinching=true},{passive:true});
 });
 /* 滑鼠拖曳/點一下都不翻頁（拖曳是選取文字）；翻頁靠觸控左右滑、方向鍵、滾輪 */
 var wheelAcc=0,wheelLockUntil=0,wheelReset=null;
@@ -3783,8 +3788,9 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   }
   prev.addEventListener('click',function(){turn(-1)});
   next.addEventListener('click',function(){turn(1)});
-  /* 在 bar 上左右滑翻頁：左滑下一頁、右滑上一頁；滑完吃掉隨後的 click，
-     避免落在按鈕上又多翻一頁。雙指（捏合放大）不算滑頁。 */
+  /* 在 bar 上左右滑翻頁：不限位置/範圍，只要有明確左右位移
+     （>8px 且橫向大於直向）就判定，左滑下一頁、右滑上一頁；
+     滑完吃掉隨後的 click，避免落在按鈕上又多翻一頁。雙指（捏合放大）不算滑頁。 */
   var pointers={},sx=null,sy=null,suppressUntil=0;
   bar.addEventListener('pointerdown',function(e){
     pointers[e.pointerId]=1;
@@ -3794,7 +3800,7 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
     delete pointers[e.pointerId];
     if(cancelled||sx===null)return;
     var dx=e.clientX-sx,dy=e.clientY-sy;sx=null;sy=null;
-    if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.4){
+    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){
       suppressUntil=Date.now()+450;
       turn(dx<0?1:-1);
     }
