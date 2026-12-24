@@ -1874,7 +1874,7 @@ function go(i){
   document.body.style.background=slideBg[cur];
   if(window.__syncPageNav)window.__syncPageNav();
 }
-/* 給邊緣箭頭/圓點（body 尾端 script）用的橋接：cur/slides 在此閉包內 */
+/* 給底部 touch bar/圓點（body 尾端 script）用的橋接：cur/slides 在此閉包內 */
 window.__goPage=go;
 window.__pageState=function(){return{cur:cur,total:slides.length}};
 document.addEventListener('keydown',function(e){
@@ -3688,25 +3688,48 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 })();
 </script>
 <style>
-/* ===== 邊緣翻頁箭頭：fixed 在螢幕層（不在 #stage 縮放容器內），
-   半透明小膠囊貼左右邊中下，不遮內容；放大（pinch zoom）時由
-   visualViewport 反向補償，維持原大小、貼在螢幕邊可點 ===== */
-#pgNav{position:fixed;inset:0;z-index:90;pointer-events:none;transform-origin:0 0}
-.pg-arrow{position:absolute;top:62%;width:30px;height:48px;margin-top:-24px;border-radius:999px;
-  background:rgba(35,35,35,.27);color:#fff;font-size:25px;font-weight:700;line-height:1;
-  display:flex;align-items:center;justify-content:center;padding:0 0 3px;pointer-events:auto;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent;visibility:visible;
-  box-shadow:0 3px 10px rgba(0,0,0,.14);
-  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
-  transition:opacity .25s ease,background .15s ease,transform .12s ease,visibility 0s}
-.pg-prev{left:calc(4px + env(safe-area-inset-left,0px))}
-.pg-next{right:calc(4px + env(safe-area-inset-right,0px))}
-.pg-arrow:hover{background:rgba(35,35,35,.46)}
-.pg-arrow:active{background:rgba(35,35,35,.56);transform:scale(.93)}
-.pg-arrow:focus-visible{outline:2px solid #ef3b47;outline-offset:2px}
-.pg-arrow:disabled{color:#fff}
-.pg-arrow.pg-hide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
-@media(prefers-reduced-motion:reduce){.pg-arrow{transition:opacity .01s}}
+/* ===== 手機底部 touch bar（桌機不顯示）=====
+   fixed 在螢幕層（不在 #stage 縮放容器內），淡淺色膠囊貼底部：
+   ‹ 上一頁 | 左右滑手勢提示動畫 | 下一頁 ›，點左右或在 bar 上左右滑翻頁。
+   放大/平移跟隨：visualViewport 事件「同步」更新 transform，
+   無 rAF 排隊、無 transition，不會慢半拍滑過來。 */
+#pgNav{position:fixed;inset:0;z-index:90;pointer-events:none;transform-origin:0 0;will-change:transform}
+.pg-bar{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));
+  bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  height:48px;border-radius:999px;display:flex;align-items:stretch;pointer-events:auto;
+  background:rgba(250,248,243,.85);border:1px solid rgba(35,35,35,.09);
+  box-shadow:0 6px 20px rgba(60,50,30,.13);
+  backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);
+  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.pg-btn{flex:0 0 92px;display:flex;align-items:center;justify-content:center;gap:1px;
+  font-size:14px;font-weight:800;color:#3a372f;border-radius:999px;padding:0;
+  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
+.pg-btn .chev{font-size:21px;font-weight:700;line-height:1;padding-bottom:2px;color:#8a8578}
+.pg-btn:active{background:rgba(35,35,35,.09)}
+.pg-btn:focus-visible{outline:2px solid #ef3b47;outline-offset:-2px}
+.pg-btn:disabled{opacity:.3}
+.pg-gesture{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;
+  color:#8a8578;font-size:11px;font-weight:700;letter-spacing:.08em;pointer-events:none}
+.pg-track{position:relative;width:60px;height:22px;flex:none}
+.pg-track::before{content:"";position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;
+  border-radius:99px;background:rgba(35,35,35,.14)}
+.pg-chev{position:absolute;top:50%;transform:translateY(-54%);font-style:normal;
+  font-size:16px;font-weight:700;line-height:1;color:#b9b2a2}
+.pg-chev.l{left:-3px;animation:pgChevL 1.8s ease-in-out infinite}
+.pg-chev.r{right:-3px;animation:pgChevR 1.8s ease-in-out infinite}
+.pg-dot{position:absolute;left:50%;top:50%;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;border-radius:50%;
+  background:rgba(255,255,255,.95);border:1.5px solid rgba(35,35,35,.22);
+  box-shadow:0 2px 7px rgba(60,50,30,.18);animation:pgSwipe 1.8s ease-in-out infinite}
+.pg-dot::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ef3b47}
+@keyframes pgSwipe{0%,100%{transform:translateX(-19px)}50%{transform:translateX(19px)}}
+@keyframes pgChevL{0%,100%{opacity:1;color:#ef3b47}50%{opacity:.35;color:#b9b2a2}}
+@keyframes pgChevR{0%,100%{opacity:.35;color:#b9b2a2}50%{opacity:1;color:#ef3b47}}
+@media(max-width:360px){.pg-btn{flex-basis:80px}.pg-gesture .pg-label{display:none}}
+/* 電腦網頁不用 touch bar（翻頁靠滾輪/方向鍵/圓點）；與版型斷點一致 */
+@media(min-width:1024px){#pgNav{display:none}}
+/* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
+@media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+@media(prefers-reduced-motion:reduce){.pg-dot,.pg-chev{animation:none}.pg-btn{transition:none}}
 /* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
 .u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-dots button.on{width:24px;background:var(--u-red)}
@@ -3714,52 +3737,79 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .u-dots button:focus-visible{outline:2px solid var(--u-red);outline-offset:3px}
 </style>
 <nav id="pgNav" aria-label="翻頁">
-  <button type="button" id="pgPrev" class="pg-arrow pg-prev" aria-label="上一頁">‹</button>
-  <button type="button" id="pgNext" class="pg-arrow pg-next" aria-label="下一頁">›</button>
+  <div class="pg-bar" id="pgBar">
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="chev" aria-hidden="true">‹</span>上一頁</button>
+    <span class="pg-gesture" aria-hidden="true">
+      <span class="pg-track"><i class="pg-chev l">‹</i><i class="pg-dot"></i><i class="pg-chev r">›</i></span>
+      <span class="pg-label">左右滑</span>
+    </span>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁">下一頁<span class="chev" aria-hidden="true">›</span></button>
+  </div>
 </nav>
 <script>
 (function(){
-  var nav=document.getElementById('pgNav');
+  var nav=document.getElementById('pgNav'),bar=document.getElementById('pgBar');
   var prev=document.getElementById('pgPrev'),next=document.getElementById('pgNext');
-  /* 第一頁隱藏左箭頭、最後頁隱藏右箭頭；go() 每次切頁都會呼叫同步 */
   function state(){return window.__pageState?window.__pageState():{cur:0,total:1}}
+  /* 第一頁/最後頁把對應按鈕淡掉停用（bar 本身位置不動）；go() 每次切頁同步 */
   function sync(){
-    var st=state(),first=st.cur<=0,last=st.cur>=st.total-1;
-    prev.classList.toggle('pg-hide',first);
-    next.classList.toggle('pg-hide',last);
-    prev.disabled=first;next.disabled=last;
-    prev.setAttribute('aria-hidden',first?'true':'false');
-    next.setAttribute('aria-hidden',last?'true':'false');
+    var st=state();
+    prev.disabled=st.cur<=0;
+    next.disabled=st.cur>=st.total-1;
   }
   window.__syncPageNav=sync;
-  prev.addEventListener('click',function(){if(!window.__detailOpen&&window.__goPage)window.__goPage(state().cur-1)});
-  next.addEventListener('click',function(){if(!window.__detailOpen&&window.__goPage)window.__goPage(state().cur+1)});
+  function turn(d){
+    if(window.__detailOpen||!window.__goPage)return;
+    window.__goPage(state().cur+d);
+  }
+  prev.addEventListener('click',function(){turn(-1)});
+  next.addEventListener('click',function(){turn(1)});
+  /* 在 bar 上左右滑翻頁：左滑下一頁、右滑上一頁；滑完吃掉隨後的 click，
+     避免落在按鈕上又多翻一頁。雙指（捏合放大）不算滑頁。 */
+  var pointers={},sx=null,sy=null,suppressUntil=0;
+  bar.addEventListener('pointerdown',function(e){
+    pointers[e.pointerId]=1;
+    if(Object.keys(pointers).length===1){sx=e.clientX;sy=e.clientY}else{sx=null;sy=null}
+  },{passive:true});
+  function endPointer(e,cancelled){
+    delete pointers[e.pointerId];
+    if(cancelled||sx===null)return;
+    var dx=e.clientX-sx,dy=e.clientY-sy;sx=null;sy=null;
+    if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.4){
+      suppressUntil=Date.now()+450;
+      turn(dx<0?1:-1);
+    }
+  }
+  bar.addEventListener('pointerup',function(e){endPointer(e,false)},{passive:true});
+  bar.addEventListener('pointercancel',function(e){endPointer(e,true)},{passive:true});
+  bar.addEventListener('click',function(e){
+    if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation()}
+  },true);
   /* 頁碼圓點點按跳頁 */
   document.addEventListener('click',function(e){
     if(window.__detailOpen||!e.target.closest||!window.__goPage)return;
     var dot=e.target.closest('.u-dots button[data-page]');
     if(dot)window.__goPage(parseInt(dot.getAttribute('data-page'),10));
   });
-  /* 放大補償：fixed 元素本來跟著 layout viewport 被放大/移出畫面；
-     用 visualViewport 的 offset/scale 反向 transform，讓箭頭永遠
-     貼在「看得到的螢幕」左右邊、維持原大小，放大平移中也點得到 */
-  var vv=window.visualViewport,queued=false;
+  /* 放大補償即時跟隨：fixed 元素本來跟著 layout viewport 被放大/移出畫面；
+     用 visualViewport 的 offset/scale 反向 transform，bar 永遠貼在看得到的
+     螢幕底部、維持原大小。事件一到就同步寫 transform（不用 rAF 排隊、
+     沒有 transition），手指平移/捏合到哪 bar 就在哪，不會滑過來。 */
+  var vv=window.visualViewport;
   function place(){
-    queued=false;
-    if(!vv){nav.style.transform='';return}
+    if(!vv)return;
     var s=vv.scale||1;
-    nav.style.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')';
-  }
-  function queuePlace(){
-    if(queued)return;queued=true;
-    if(window.requestAnimationFrame)requestAnimationFrame(place);else place();
+    nav.style.transform='translate3d('+vv.offsetLeft+'px,'+vv.offsetTop+'px,0) scale('+(1/s)+')';
   }
   if(vv){
-    vv.addEventListener('resize',queuePlace);
-    vv.addEventListener('scroll',queuePlace);
+    vv.addEventListener('resize',place);
+    vv.addEventListener('scroll',place);
   }
-  window.addEventListener('resize',queuePlace);
-  window.addEventListener('orientationchange',queuePlace);
+  window.addEventListener('resize',place);
+  window.addEventListener('orientationchange',place);
+  /* 捏合/平移進行中 visualViewport 事件若晚到，手指移動時先用最新值貼齊 */
+  document.addEventListener('touchmove',place,{passive:true});
+  document.addEventListener('gesturechange',place,{passive:true});
   sync();place();
 })();
 </script>
