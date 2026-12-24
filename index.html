@@ -1855,7 +1855,14 @@ SECTIONS.forEach(function(sec){
 /* ---- 縮放整頁 ---- */
 var stageScale=1;
 function fit(){
-  var vw=window.innerWidth,vh=window.innerHeight;
+  /* 手機雙指捏合放大期間絕不重算：iOS 放大時 innerWidth/innerHeight
+     會跟著變小，若照常重 fit，舞台就反向縮小、把放大抵消掉，
+     看起來就是「放大不了」。放大中直接跳過，交給瀏覽器真的放大；
+     縮回原大小（scale=1）時 visualViewport resize 會再觸發 fit 恢復。
+     vw 改用 layout viewport 的 clientWidth：捏合時不變，只有旋轉、
+     換視窗大小、瀏覽器縮放比例改變時才變。 */
+  if(window.visualViewport&&visualViewport.scale>1.001)return;
+  var vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight;
   /* 筆電/桌機（>=1024px）：寬版框架 1080x724（4 欄 x 3 列）流體縮放——
      scale 直接取「視窗寬能放多大」與「視窗高能放多大」的較小者，
      不設上限、不再乘 2/3：筆電小視窗就等比縮小、外接大螢幕就等比放大，
@@ -1924,14 +1931,17 @@ document.addEventListener('keydown',function(e){
    手指移動位置（相鄰頁同時從旁邊進來）；放開時位移超過門檻（或快速
    甩動）就翻頁滑到底，未超過就回彈原位。第一頁往右、最後一頁往左
    只有橡皮筋阻力、放開回彈。
-   放大時不翻：visualViewport.scale>1.05 時單指拖移交給瀏覽器平移
+   放大時不翻：visualViewport.scale>1.01 時單指拖移交給瀏覽器平移
    放大畫面（html.zoomed 切 touch-action，見尾端 style）；雙指捏合
-   本身也不翻，捏合中途取消拖曳回彈。彈窗開啟、表單控制項上不拖。 */
+   本身也不翻，捏合中途取消拖曳回彈。彈窗開啟、表單控制項上不拖。
+   捏合放大完全不阻攔：touchmove 不 preventDefault（iOS 一旦擋下
+   touchmove，該次觸控就起不了捏合手勢）、gesture 事件只取消拖曳
+   不擋預設、viewport 也不設 maximum-scale/user-scalable。 */
 var drag=null,pinching=false,dragAnimating=false;
 var reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function zoomScale(){return (window.visualViewport&&visualViewport.scale)||1}
 function syncZoomed(){
-  document.documentElement.classList.toggle('zoomed',zoomScale()>1.05);
+  document.documentElement.classList.toggle('zoomed',zoomScale()>1.01);
 }
 if(window.visualViewport){
   visualViewport.addEventListener('resize',syncZoomed);
@@ -1993,7 +2003,7 @@ function cancelDrag(){
 }
 document.addEventListener('touchstart',function(e){
   if(e.touches.length>1){pinching=true;cancelDrag();return}
-  if(pinching||dragAnimating||window.__detailOpen||zoomScale()>1.05)return;
+  if(pinching||dragAnimating||window.__detailOpen||zoomScale()>1.01)return;
   if(e.target.closest&&e.target.closest(
     'input,select,textarea,label,[contenteditable],[draggable="true"],.u-dots,#detailOverlay'))return;
   var t=e.touches[0];
@@ -2002,6 +2012,7 @@ document.addEventListener('touchstart',function(e){
 },{passive:true});
 document.addEventListener('touchmove',function(e){
   if(e.touches.length>1){pinching=true;cancelDrag();return}
+  if(zoomScale()>1.01){cancelDrag();return} /* 已放大：單指交給瀏覽器平移 */
   if(!drag)return;
   var t=null;
   for(var i=0;i<e.touches.length;i++)if(e.touches[i].identifier===drag.id)t=e.touches[i];
@@ -2012,16 +2023,18 @@ document.addEventListener('touchmove',function(e){
     if(Math.abs(dx)<Math.abs(dy)){drag=null;return} /* 直向：交給平移/捲動，不翻 */
     drag.locked='h';
   }
-  e.preventDefault(); /* 橫向拖曳由我們接管，頁面跟手指走 */
+  /* 不 preventDefault：橫向拖曳靠 touch-action:pan-y 讓瀏覽器不接管、
+     事件照樣送到這裡；一旦擋下 touchmove，iOS 該次觸控就無法再
+     變成雙指捏合放大（第二指放下也放大不了）。 */
   if(now>drag.lastT){
     var inst=(t.clientX-drag.lastX)/(now-drag.lastT);
     drag.vx=drag.vx*0.65+inst*0.35;
   }
   drag.lastX=t.clientX;drag.lastT=now;drag.dx=dx;
   drag.info=paintDrag(dx);
-},{passive:false});
+},{passive:true}); /* passive：明示不擋預設，捏合/平移手勢不被拖住 */
 function endDrag(e,cancelled){
-  if(e.touches.length===0)pinching=false;
+  if(e.touches.length===0){pinching=false;syncZoomed()}
   if(!drag)return;
   var d=drag;drag=null;
   if(d.locked!=='h'||!d.info)return;
@@ -2037,9 +2050,13 @@ function endDrag(e,cancelled){
 }
 document.addEventListener('touchend',function(e){endDrag(e,false)},{passive:true});
 document.addEventListener('touchcancel',function(e){endDrag(e,true)},{passive:true});
+/* iOS 捏合手勢：只取消翻頁拖曳，絕不 preventDefault 擋放大本身 */
 ['gesturestart','gesturechange'].forEach(function(ev){
   document.addEventListener(ev,function(){pinching=true;cancelDrag()},{passive:true});
 });
+document.addEventListener('gestureend',function(){
+  pinching=false;cancelDrag();syncZoomed();
+},{passive:true});
 /* 滑鼠拖曳/點一下都不翻頁（拖曳是選取文字）；翻頁靠觸控左右滑、方向鍵、滾輪 */
 var wheelAcc=0,wheelLockUntil=0,wheelReset=null;
 document.addEventListener('wheel',function(e){
@@ -3827,9 +3844,14 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
    放大（捏合）後 html.zoomed 改回雙向平移：單指拖移是平移放大
    畫面、不誤翻，縮回原大小自動恢復滑動翻頁。 */
 @media(max-width:1023px){
-  html,body,#viewport,#stage,.page{touch-action:pan-y pinch-zoom}
+  /* 每條寫兩行：第一行是 iOS Safari 吃得下的值（它不認 pinch-zoom
+     關鍵字時整行會失效、退回 auto，橫滑就被瀏覽器接管）；第二行給
+     支援 pinch-zoom 的瀏覽器，明示雙指捏合放大交給瀏覽器、不阻攔。 */
+  html,body,#viewport,#stage,.page{touch-action:pan-y;touch-action:pan-y pinch-zoom}
   html.zoomed,html.zoomed body,html.zoomed #viewport,
-  html.zoomed #stage,html.zoomed .page{touch-action:pan-x pan-y pinch-zoom}
+  html.zoomed #stage,html.zoomed .page{touch-action:pan-x pan-y;touch-action:pan-x pan-y pinch-zoom}
+  /* 解說彈窗上也能捏合放大、放大後雙向平移 */
+  #detailOverlay{touch-action:pan-x pan-y;touch-action:pan-x pan-y pinch-zoom}
 }
 /* 拖曳中的目前頁與進場的相鄰頁：同底色，靠柔影看出接縫在移動 */
 .page.dragging,.page.drag-in{animation:none;box-shadow:0 0 36px rgba(35,35,35,.13)}
