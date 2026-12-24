@@ -3715,7 +3715,6 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 .pg-btn{flex:0 0 92px;display:flex;align-items:center;justify-content:center;gap:1px;
   font-size:14px;font-weight:800;color:#3a372f;border-radius:999px;padding:0;
   touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;transition:background .12s ease}
-.pg-btn .chev{font-size:21px;font-weight:700;line-height:1;padding-bottom:2px;color:#d93a5e}
 .pg-btn:active{background:rgba(255,255,255,.5)}
 .pg-btn:focus-visible{outline:2px solid #ef3b47;outline-offset:-2px}
 .pg-btn:disabled{opacity:.3}
@@ -3723,31 +3722,38 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
   color:#6b5a6e;font-size:11px;font-weight:700;letter-spacing:.08em;pointer-events:none}
 /* 手勢 icon 左右拖曳，身後拖一條流星尾巴：往右滑尾巴在左、往左滑尾巴在右 */
 .pg-track{position:relative;width:118px;height:40px;flex:none}
-.pg-hand{position:absolute;left:50%;top:50%;width:30px;height:34px;margin:-17px 0 0 -15px;
+.pg-hand{position:absolute;left:50%;top:50%;width:37px;height:38px;margin:-19px 0 0 -18.5px;
   animation:pgDrag 2.4s ease-in-out infinite;will-change:transform}
-.pg-hand svg{position:relative;z-index:2;display:block;width:30px;height:34px;
+.pg-hand svg{position:relative;z-index:2;display:block;width:37px;height:38px;overflow:visible;
   filter:drop-shadow(0 2px 3px rgba(120,70,110,.35))}
-.pg-tail{position:absolute;top:50%;width:58px;height:12px;margin-top:-6px;z-index:1;opacity:0}
+/* 指尖藍色觸碰圈脈衝；藍色弧形箭頭依拖曳方向輪流亮起 */
+.pg-touch{transform-box:fill-box;transform-origin:center;animation:pgTouch 1.2s ease-out infinite}
+@keyframes pgTouch{0%{transform:scale(.65);opacity:.95}70%,100%{transform:scale(1.2);opacity:.2}}
+.pg-arrow-r{animation:pgArrowR 2.4s ease-in-out infinite}
+.pg-arrow-l{animation:pgArrowL 2.4s ease-in-out infinite}
+@keyframes pgArrowR{0%,8%{opacity:.35}22%,42%{opacity:1}55%,100%{opacity:.35}}
+@keyframes pgArrowL{0%,55%{opacity:.35}72%,92%{opacity:1}100%{opacity:.35}}
+.pg-tail{position:absolute;top:9px;width:58px;height:14px;margin-top:-7px;z-index:1;opacity:0}
 .pg-tail::before{content:"";position:absolute;inset:0;
   clip-path:polygon(0 50%,100% 0,100% 100%)}
 .pg-tail::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;
   box-shadow:14px -7px 0 -1px rgba(255,255,255,.9),26px 6px 0 -1.5px rgba(255,255,255,.75),38px -5px 0 -2px rgba(255,255,255,.6)}
-.pg-tail.tl{right:14px;transform-origin:100% 50%;animation:pgTailL 2.4s ease-in-out infinite}
+.pg-tail.tl{right:20px;transform-origin:100% 50%;animation:pgTailL 2.4s ease-in-out infinite}
 .pg-tail.tl::before{background:linear-gradient(90deg,rgba(255,120,170,0),rgba(255,120,170,.55) 55%,rgba(255,170,90,.95))}
 .pg-tail.tl::after{left:8px;top:4px}
-.pg-tail.tr{left:14px;transform-origin:0 50%;animation:pgTailR 2.4s ease-in-out infinite}
+.pg-tail.tr{left:17px;transform-origin:0 50%;animation:pgTailR 2.4s ease-in-out infinite}
 .pg-tail.tr::before{background:linear-gradient(270deg,rgba(110,160,255,0),rgba(110,160,255,.55) 55%,rgba(150,110,255,.95));
   clip-path:polygon(100% 50%,0 0,0 100%)}
 .pg-tail.tr::after{right:12px;top:4px;transform:scaleX(-1)}
 @keyframes pgDrag{0%,100%{transform:translateX(-34px) rotate(-7deg)}50%{transform:translateX(34px) rotate(7deg)}}
 @keyframes pgTailL{0%{opacity:0;transform:scaleX(.35)}14%,40%{opacity:1;transform:scaleX(1)}50%,100%{opacity:0;transform:scaleX(.35)}}
 @keyframes pgTailR{0%,50%{opacity:0;transform:scaleX(.35)}64%,90%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(.35)}}
-@media(max-width:360px){.pg-btn{flex-basis:80px}.pg-gesture .pg-label{display:none}}
+@media(max-width:360px){.pg-btn{flex-basis:80px}}
 /* 電腦網頁不用 touch bar（翻頁靠滾輪/方向鍵/圓點）；與版型斷點一致 */
 @media(min-width:1024px){#pgNav{display:none}}
 /* 複製提示浮到 touch bar 上方，不被 bar 壓住 */
 @media(max-width:1023px){.toast{bottom:calc(66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
-@media(prefers-reduced-motion:reduce){.pg-bar,.pg-hand,.pg-tail{animation:none}.pg-tail{display:none}.pg-btn{transition:none}}
+@media(prefers-reduced-motion:reduce){.pg-bar,.pg-hand,.pg-tail,.pg-touch,.pg-arrow-r,.pg-arrow-l{animation:none}.pg-tail{display:none}.pg-btn{transition:none}}
 /* 頁碼圓點改可點跳頁：外觀不變，::after 放大隱形點擊區 */
 .u-dots button{width:7px;height:7px;border-radius:99px;background:#d8d2c4;padding:0;position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .u-dots button.on{width:24px;background:var(--u-red)}
@@ -3756,12 +3762,11 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
 </style>
 <nav id="pgNav" aria-label="翻頁">
   <div class="pg-bar" id="pgBar">
-    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"><span class="chev" aria-hidden="true">‹</span>上一頁</button>
+    <button type="button" id="pgPrev" class="pg-btn" aria-label="上一頁"></button>
     <span class="pg-gesture" aria-hidden="true">
-      <span class="pg-track"><span class="pg-hand"><i class="pg-tail tl"></i><i class="pg-tail tr"></i><svg viewBox="0 0 48 54" fill="url(#pgHandGrad)" stroke="#3a2f3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="pgHandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3ee"/><stop offset=".55" stop-color="#fff6e8"/><stop offset="1" stop-color="#dceaff"/></linearGradient></defs><ellipse cx="13" cy="36" rx="5.5" ry="9" transform="rotate(-28 13 36)"/><path d="M15 50V33a7 7 0 0 1 7-7h13a8 8 0 0 1 8 8v6a10 10 0 0 1-10 10h-8a10 10 0 0 1-10-10z"/><rect x="21" y="3" width="8" height="27" rx="4"/><rect x="29" y="15" width="7.5" height="15" rx="3.75"/><rect x="36" y="19" width="7" height="13" rx="3.5"/></svg></span></span>
-      <span class="pg-label">左右滑</span>
+      <span class="pg-track"><span class="pg-hand"><i class="pg-tail tl"></i><i class="pg-tail tr"></i><svg viewBox="0 0 56 58" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="pgHandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3f1fd"/></linearGradient></defs><g class="pg-arrow-l" fill="none" stroke="#4fb3e8" stroke-width="3"><path d="M17 3.5C10.5 2.8 5.8 5.6 4 10.5"/><path d="M3.6 5.6 3.9 11.4 9.4 9.9Z" fill="#4fb3e8" stroke="none"/></g><g class="pg-arrow-r" fill="none" stroke="#4fb3e8" stroke-width="3"><path d="M35 3.5c6.5-.7 11.2 2.1 13 7"/><path d="M48.4 5.6l-.3 5.8-5.5-1.5Z" fill="#4fb3e8" stroke="none"/></g><circle class="pg-touch" cx="26" cy="9" r="7.5" fill="rgba(96,190,240,.38)" stroke="#3aa7e0" stroke-width="2.6"/><path d="M22 13c0-5 8-5 8 0v11c4-4 8-2 8 3 4-3 7.5 0 6.5 5 3-1.5 5.5 1.5 4 5-1.7 4.2-4.7 8-8.5 11L29 54.5C25.4 51 21.8 46.8 19.6 42.4 15.8 39.6 11.4 35.4 10 31.4c-1-3.2 2-5.6 5-4.4 2 .8 3.8 2.4 5.4 4.2L22 13Z" fill="url(#pgHandGrad)" stroke="#141414" stroke-width="2.8"/><g fill="none" stroke="#141414" stroke-width="2.2"><path d="M30.5 28c2.4-1.8 5.4-1.4 7 .8"/><path d="M38.5 33c2.2-1.6 5-1.2 6.4.8"/><path d="M17.5 39.5c2.6-1.6 5.6-1.8 8.4-.6"/></g></svg></span></span>
     </span>
-    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁">下一頁<span class="chev" aria-hidden="true">›</span></button>
+    <button type="button" id="pgNext" class="pg-btn" aria-label="下一頁"></button>
   </div>
 </nav>
 <script>
@@ -3829,25 +3834,36 @@ document.querySelectorAll('.u-cell').forEach(function(cell,idx){
     var dot=e.target.closest('.u-dots button[data-page]');
     if(dot)window.__goPage(parseInt(dot.getAttribute('data-page'),10));
   });
-  /* 放大補償即時跟隨：fixed 元素本來跟著 layout viewport 被放大/移出畫面；
-     用 visualViewport 的 offset/scale 反向 transform，bar 永遠貼在看得到的
-     螢幕底部、維持原大小。事件一到就同步寫 transform（不用 rAF 排隊、
-     沒有 transition），手指平移/捏合到哪 bar 就在哪，不會滑過來。 */
-  var vv=window.visualViewport;
+  /* bar 固定貼在介面底部同一位置，不漂移、不自己亂動：
+     fixed 元素放大時會跟著 layout viewport 被放大/移出畫面，所以用
+     visualViewport 的 offset/scale 反向 transform 補償，bar 永遠貼齊
+     看得到的螢幕底部、維持原大小與左右邊距。
+     跟隨即時、無延遲滑動：沒有 transition；事件一到同步寫入，另外
+     rAF 每幀檢查 visualViewport 最新值（事件晚到也在一幀內貼齊），
+     值沒變就不寫，避免無謂重繪造成抖動。未放大時 transform 歸零，
+     bar 就是單純 fixed 在底部，位置完全不動。 */
+  var vv=window.visualViewport,lastT='';
   function place(){
     if(!vv)return;
-    var s=vv.scale||1;
-    nav.style.transform='translate3d('+vv.offsetLeft+'px,'+vv.offsetTop+'px,0) scale('+(1/s)+')';
+    var s=vv.scale||1,t;
+    if(s===1&&!vv.offsetLeft&&!vv.offsetTop){t='none'}
+    else{t='translate3d('+vv.offsetLeft.toFixed(2)+'px,'+vv.offsetTop.toFixed(2)+'px,0) scale('+(1/s).toFixed(5)+')'}
+    if(t!==lastT){lastT=t;nav.style.transform=t}
   }
   if(vv){
     vv.addEventListener('resize',place);
     vv.addEventListener('scroll',place);
   }
   window.addEventListener('resize',place);
+  window.addEventListener('scroll',place,{passive:true});
   window.addEventListener('orientationchange',place);
   /* 捏合/平移進行中 visualViewport 事件若晚到，手指移動時先用最新值貼齊 */
+  document.addEventListener('touchstart',place,{passive:true});
   document.addEventListener('touchmove',place,{passive:true});
+  document.addEventListener('touchend',place,{passive:true});
   document.addEventListener('gesturechange',place,{passive:true});
+  document.addEventListener('gestureend',place,{passive:true});
+  (function follow(){place();requestAnimationFrame(follow)})();
   sync();place();
 })();
 </script>
